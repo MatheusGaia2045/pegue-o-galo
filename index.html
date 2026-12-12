@@ -151,6 +151,7 @@
             <span class="trophy-icon" aria-hidden="true">&#127942;</span>
             <h2>Rank da Roça</h2>
             <span id="rankSyncStatus" class="sync-badge is-local" title="Status da sincronização do Rank">Local</span>
+            <button id="adminBtn" class="admin-toggle-btn" type="button" title="Acesso Admin para gerenciar o Rank">&#128274; Admin</button>
             <span id="menuRecordBadge" class="record-pill">Recorde: <strong id="menuHighScore">0 galos</strong></span>
           </div>
 
@@ -159,6 +160,42 @@
           </ol>
 
           <p class="hazard-tip">Use o Especial para escapar da gosma verde do ET e vencer o El Niño!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Login do Administrador -->
+    <div id="adminModal" class="admin-modal hidden" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+      <div class="admin-modal-card">
+        <h3 id="adminModalTitle">&#128274; Painel Admin</h3>
+        <p class="admin-modal-sub">Entre para liberar o botão de remover jogadores do Rank.</p>
+
+        <label class="panel-label" for="adminUserInput">LOGIN:</label>
+        <input
+          id="adminUserInput"
+          class="admin-input"
+          type="text"
+          placeholder="Usuário admin"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+        >
+
+        <label class="panel-label" for="adminPassInput">SENHA:</label>
+        <input
+          id="adminPassInput"
+          class="admin-input"
+          type="password"
+          placeholder="Senha admin"
+          autocomplete="off"
+        >
+
+        <p id="adminErrorMsg" class="name-error hidden" role="alert">Login ou senha incorretos!</p>
+
+        <div class="admin-modal-actions">
+          <button id="adminCancelBtn" class="admin-btn-secondary" type="button">Cancelar</button>
+          <button id="adminLoginSubmit" class="admin-btn-primary" type="button">Entrar</button>
         </div>
       </div>
     </div>

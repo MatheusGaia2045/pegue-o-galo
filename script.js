@@ -12,7 +12,7 @@
      const FIREBASE_DB_URL = 'https://pegue-o-galo-default-rtdb.firebaseio.com';
      Enquanto estiver vazio (''), o jogo usa o armazenamento local do aparelho.
      ------------------------------------------------------------------------ */
-  const FIREBASE_DB_URL = '';
+  const FIREBASE_DB_URL = 'https://pegue-o-galo-default-rtdb.firebaseio.com';
 
   /* ------------------------------------------------------------------------
      1. REFERÊNCIAS DO DOM, PERSONAGENS E RECORDE/RANK EM TEMPO REAL
@@ -25,6 +25,13 @@
   const charJoseBtn = document.getElementById('charJoseBtn');
   const rankListEl = document.getElementById('rankList');
   const rankSyncStatusEl = document.getElementById('rankSyncStatus');
+  const adminBtn = document.getElementById('adminBtn');
+  const adminModal = document.getElementById('adminModal');
+  const adminUserInput = document.getElementById('adminUserInput');
+  const adminPassInput = document.getElementById('adminPassInput');
+  const adminErrorMsg = document.getElementById('adminErrorMsg');
+  const adminCancelBtn = document.getElementById('adminCancelBtn');
+  const adminLoginSubmit = document.getElementById('adminLoginSubmit');
   const startBtn = document.getElementById('startBtn');
   const backMenuBtn = document.getElementById('backMenuBtn');
   const muteBtn = document.getElementById('muteBtn');
@@ -81,6 +88,21 @@
   let currentPlayerName = '';
   let selectedCharId = 'miguel';
   let rankingData = [];
+  let isAdminMode = false;
+
+  const ADMIN_DIGEST = 'c4c7e4b137549740';
+
+  function computeAdminDigest(user, pass) {
+    const s = `pg_salt_v2::${user}::${pass}`;
+    let h1 = 2166136261 >>> 0;
+    let h2 = 33554467 >>> 0;
+    for (let i = 0; i < s.length; i++) {
+      const code = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ code, 16777619) >>> 0;
+      h2 = ((Math.imul(h2, 31) + code) ^ (h1 >>> 3)) >>> 0;
+    }
+    return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+  }
 
   function formatGalos(count) {
     return `${count} ${count === 1 ? 'galo' : 'galos'}`;
@@ -145,6 +167,9 @@
       if (rankingData.length > 0 && rankingData[0].score > 0) {
         highScore = rankingData[0].score;
         recordHolderName = rankingData[0].name;
+      } else {
+        highScore = 0;
+        recordHolderName = '';
       }
 
       const leaderChanged =
@@ -289,10 +314,23 @@
       } catch (_) {}
     }
 
+    async function deletePlayerEntry(playerName) {
+      const key = toPlayerKey(playerName);
+      delete cloudMap[key];
+      if (!enabled) return;
+
+      try {
+        await fetch(`${baseUrl}/ranking/${encodeURIComponent(key)}.json`, {
+          method: 'DELETE'
+        });
+      } catch (_) {}
+    }
+
     return {
       isEnabled: () => enabled,
       start: startRealtimeStream,
-      pushPlayerEntry
+      pushPlayerEntry,
+      deletePlayerEntry
     };
   })();
 
@@ -463,8 +501,90 @@
       li.appendChild(posSpan);
       li.appendChild(infoDiv);
       li.appendChild(scoreSpan);
+
+      if (isAdminMode) {
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'rank-remove-btn';
+        removeBtn.textContent = '\u2715';
+        removeBtn.title = `Remover ${entry.name} do Rank`;
+        removeBtn.setAttribute('aria-label', `Remover ${entry.name} do Rank`);
+        removeBtn.addEventListener('click', () => removePlayerFromRank(entry));
+        li.appendChild(removeBtn);
+      }
+
       rankListEl.appendChild(li);
     });
+  }
+
+  function removePlayerFromRank(entry) {
+    if (!isAdminMode || !entry || !entry.name) return;
+    const confirmed = window.confirm(`Remover "${entry.name}" (${formatGalos(entry.score)}) do Rank da Roça?`);
+    if (!confirmed) return;
+
+    const keyToRemove = toPlayerKey(entry.name);
+    rankingData = rankingData.filter((item) => toPlayerKey(item.name) !== keyToRemove);
+    sortRanking(rankingData);
+
+    // Recalcula o recordista atual após remover o jogador
+    if (rankingData.length > 0 && rankingData[0].score > 0) {
+      highScore = rankingData[0].score;
+      recordHolderName = rankingData[0].name;
+    } else {
+      highScore = 0;
+      recordHolderName = '';
+    }
+
+    saveRankingAndRecord();
+    CloudRank.deletePlayerEntry(entry.name);
+    SoundFX.unlock();
+    SoundFX.playWoodClick();
+    renderRankList();
+    updateScoreUI(false, false);
+  }
+
+  function setAdminMode(active) {
+    isAdminMode = Boolean(active);
+    adminBtn.classList.toggle('is-admin-on', isAdminMode);
+    adminBtn.textContent = isAdminMode ? '\uD83D\uDD13 Sair Admin' : '\uD83D\uDD12 Admin';
+    renderRankList();
+  }
+
+  function openAdminModal() {
+    if (isAdminMode) {
+      SoundFX.unlock();
+      SoundFX.playWoodClick();
+      setAdminMode(false);
+      return;
+    }
+    adminErrorMsg.classList.add('hidden');
+    adminUserInput.value = '';
+    adminPassInput.value = '';
+    adminModal.classList.remove('hidden');
+    setTimeout(() => adminUserInput.focus(), 40);
+  }
+
+  function closeAdminModal() {
+    adminModal.classList.add('hidden');
+    adminErrorMsg.classList.add('hidden');
+  }
+
+  function submitAdminLogin() {
+    const user = adminUserInput.value.trim();
+    const pass = adminPassInput.value;
+
+    if (computeAdminDigest(user, pass) === ADMIN_DIGEST) {
+      SoundFX.unlock();
+      SoundFX.playWoodClick();
+      closeAdminModal();
+      setAdminMode(true);
+    } else {
+      SoundFX.unlock();
+      SoundFX.playErrorKnock();
+      adminErrorMsg.classList.remove('hidden');
+      adminPassInput.value = '';
+      adminPassInput.focus();
+    }
   }
 
   function selectCharacter(charId, playSound = true) {
@@ -2406,7 +2526,7 @@
   });
 
   window.addEventListener('contextmenu', (e) => {
-    if (e.target !== playerNameInput) {
+    if (e.target !== playerNameInput && e.target !== adminUserInput && e.target !== adminPassInput) {
       e.preventDefault();
     }
   });
@@ -5145,6 +5265,26 @@
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       SoundFX.toggleMute();
+    }
+  });
+
+  // Eventos do Painel Admin (login e fechamento do modal)
+  adminBtn.addEventListener('click', openAdminModal);
+  adminCancelBtn.addEventListener('click', closeAdminModal);
+  adminLoginSubmit.addEventListener('click', submitAdminLogin);
+  adminModal.addEventListener('click', (e) => {
+    if (e.target === adminModal) closeAdminModal();
+  });
+  adminUserInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      adminPassInput.focus();
+    }
+  });
+  adminPassInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submitAdminLogin();
     }
   });
 
