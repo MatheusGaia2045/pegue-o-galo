@@ -27,6 +27,7 @@
   const rankSyncStatusEl = document.getElementById('rankSyncStatus');
   const adminBtn = document.getElementById('adminBtn');
   const adminModal = document.getElementById('adminModal');
+  const adminLoginForm = document.getElementById('adminLoginForm');
   const adminUserInput = document.getElementById('adminUserInput');
   const adminPassInput = document.getElementById('adminPassInput');
   const adminErrorMsg = document.getElementById('adminErrorMsg');
@@ -90,18 +91,18 @@
   let rankingData = [];
   let isAdminMode = false;
 
-  const ADMIN_DIGEST = 'c4c7e4b137549740';
+  const ADMIN_DIGEST = '111029148-653359040';
 
   function computeAdminDigest(user, pass) {
-    const s = `pg_salt_v2::${user}::${pass}`;
-    let h1 = 2166136261 >>> 0;
-    let h2 = 33554467 >>> 0;
+    const s = `pg_salt_v2::${user.toLowerCase()}::${pass}`;
+    let a = 17;
+    let b = 31;
     for (let i = 0; i < s.length; i++) {
-      const code = s.charCodeAt(i);
-      h1 = Math.imul(h1 ^ code, 16777619) >>> 0;
-      h2 = ((Math.imul(h2, 31) + code) ^ (h1 >>> 3)) >>> 0;
+      const c = s.charCodeAt(i);
+      a = (a * 131 + c) % 1000000007;
+      b = (b * 257 + c) % 1000000009;
     }
-    return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+    return `${a}-${b}`;
   }
 
   function formatGalos(count) {
@@ -571,7 +572,7 @@
 
   function submitAdminLogin() {
     const user = adminUserInput.value.trim();
-    const pass = adminPassInput.value;
+    const pass = adminPassInput.value.trim();
 
     if (computeAdminDigest(user, pass) === ADMIN_DIGEST) {
       SoundFX.unlock();
@@ -5268,10 +5269,13 @@
     }
   });
 
-  // Eventos do Painel Admin (login e fechamento do modal)
+  // Eventos do Painel Admin (login, formulário mobile e fechamento do modal)
   adminBtn.addEventListener('click', openAdminModal);
   adminCancelBtn.addEventListener('click', closeAdminModal);
-  adminLoginSubmit.addEventListener('click', submitAdminLogin);
+  adminLoginForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    submitAdminLogin();
+  });
   adminModal.addEventListener('click', (e) => {
     if (e.target === adminModal) closeAdminModal();
   });
@@ -5279,12 +5283,6 @@
     if (e.key === 'Enter') {
       e.preventDefault();
       adminPassInput.focus();
-    }
-  });
-  adminPassInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      submitAdminLogin();
     }
   });
 
