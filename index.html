@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pegue o Galo">
+  <meta name="theme-color" content="#3f7a26">
+  <title>Pegue o Galo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%234c8c2b' stroke='%236e421f' stroke-width='4'/%3E%3Cpath d='M22 20c2-8 10-8 12-2 5-4 10 1 7 7 4 4 2 13-7 15-10 2-17-4-16-12 0-4 2-6 4-8z' fill='%23fff6e5'/%3E%3Cpath d='M25 14c0-5 5-6 7-2 2-4 7-2 6 3 4-1 5 4 1 6-5 1-11-1-14-7z' fill='%23e02424'/%3E%3Cpolygon points='41,26 51,30 41,34' fill='%23f7be28'/%3E%3Ccircle cx='36' cy='27' r='2.5' fill='%2322150c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- TELA 1: MENU PRINCIPAL -->
+  <section id="startScreen" class="screen" aria-label="Menu Principal">
+    <div class="farm-backdrop" aria-hidden="true">
+      <div class="sun-glow"></div>
+      <div class="hill hill-back"></div>
+      <div class="hill hill-front"></div>
+      <div class="dirt-road"></div>
+      <div class="menu-fence"></div>
+    </div>
+
+    <div class="menu-card">
+      <!-- Placa de madeira rústica com o título -->
+      <div class="wood-sign">
+        <span class="nail nail-tl" aria-hidden="true"></span>
+        <span class="nail nail-tr" aria-hidden="true"></span>
+        <span class="nail nail-bl" aria-hidden="true"></span>
+        <span class="nail nail-br" aria-hidden="true"></span>
+
+        <div class="rooster-emblem" aria-hidden="true">
+          <svg viewBox="0 0 96 80" width="76" height="64">
+            <!-- Cauda colorida -->
+            <path d="M28 48 C10 34, 6 50, 14 62 C18 52, 24 52, 30 56 Z" fill="#1d6b52"/>
+            <path d="M31 44 C12 24, 4 36, 10 50 C17 41, 24 44, 31 50 Z" fill="#e89923"/>
+            <path d="M34 42 C18 18, 12 24, 16 38 C22 33, 28 38, 34 45 Z" fill="#c8372d"/>
+            <!-- Corpo -->
+            <ellipse cx="48" cy="50" rx="20" ry="16" fill="#fff6e5" stroke="#6e421f" stroke-width="2.5"/>
+            <!-- Asa -->
+            <ellipse cx="45" cy="52" rx="11" ry="8" transform="rotate(-12 45 52)" fill="#c9642c" stroke="#6e421f" stroke-width="2"/>
+            <!-- Crista -->
+            <path d="M47 26 C45 15, 53 13, 55 21 C58 13, 66 16, 63 24 C68 22, 70 29, 64 32 Z" fill="#e02424" stroke="#7a1111" stroke-width="2"/>
+            <!-- Cabeça -->
+            <circle cx="58" cy="34" r="10" fill="#fff6e5" stroke="#6e421f" stroke-width="2.5"/>
+            <!-- Bico e barbela -->
+            <polygon points="67,31 79,35 67,39" fill="#f7be28" stroke="#8a5612" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M64 38 C64 44, 70 44, 68 38 Z" fill="#e02424"/>
+            <!-- Olho -->
+            <circle cx="60" cy="32" r="2.4" fill="#22150c"/>
+            <circle cx="60.8" cy="31.2" r="0.8" fill="#ffffff"/>
+          </svg>
+        </div>
+
+        <p class="sign-eyebrow">DESAFIO NA ROÇA</p>
+        <h1 class="game-title">Pegue o Galo</h1>
+      </div>
+
+      <!-- Exibição do Recorde salvo -->
+      <div class="menu-record-badge">
+        <span class="trophy-icon" aria-hidden="true">&#127942;</span>
+        <span>Recorde da Roça: <strong id="menuHighScore">0</strong></span>
+      </div>
+
+      <!-- Dica visual dos controles -->
+      <div class="controls-hint" aria-label="Dicas de controle">
+        <div class="hint-item">
+          <div class="hint-icon hint-icon-joy" aria-hidden="true">
+            <span class="mini-joy-knob"></span>
+          </div>
+          <div class="hint-text">
+            <strong>Mover</strong>
+            <span>Joystick ou WASD / Setas</span>
+          </div>
+        </div>
+        <div class="hint-divider" aria-hidden="true"></div>
+        <div class="hint-item">
+          <div class="hint-icon hint-icon-btn" aria-hidden="true">PEGAR</div>
+          <div class="hint-text">
+            <strong>Capturar</strong>
+            <span>Botão PEGAR ou Espaço</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botão principal -->
+      <button id="startBtn" type="button">COMEÇAR</button>
+    </div>
+  </section>
+
+  <!-- TELA 2: JOGO -->
+  <section id="gameScreen" class="screen hidden" aria-label="Tela do Jogo">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Barra superior flutuante estilizada como plaquinha de madeira -->
+    <header class="hud-bar">
+      <div class="hud-plaque">
+        <span class="hud-nail hud-nail-l" aria-hidden="true"></span>
+        <div class="hud-scores">
+          <span id="scoreDisplay" class="hud-stat">Pontos: 0</span>
+          <span class="hud-sep" aria-hidden="true"></span>
+          <span id="highScoreDisplay" class="hud-stat hud-stat-record">Recorde: 0</span>
+        </div>
+        <button id="muteBtn" type="button" aria-label="Desativar som" aria-pressed="false" title="Ligar/Desligar Som">
+          <svg id="iconSoundOn" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07M18.36 5.64a9 9 0 0 1 0 12.73" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <svg id="iconSoundOff" class="hidden" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor"/>
+            <path d="M22 9l-6 6M16 9l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <span class="hud-nail hud-nail-r" aria-hidden="true"></span>
+      </div>
+    </header>
+
+    <!-- Controles touch flutuantes na parte inferior -->
+    <div class="touch-controls">
+      <div id="joystickZone" aria-label="Joystick de movimento">
+        <div class="joystick-base">
+          <div class="joystick-arrows" aria-hidden="true"></div>
+          <div id="joystickKnob"></div>
+        </div>
+      </div>
+
+      <button id="catchBtn" type="button" aria-label="Pegar o galo">
+        <span class="catch-btn-inner">PEGAR</span>
+      </button>
+    </div>
+  </section>
+
+  <script src="script.js"></script>
+</body>
+</html>
