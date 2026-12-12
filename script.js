@@ -6,6 +6,15 @@
   'use strict';
 
   /* ------------------------------------------------------------------------
+     CONFIGURAÇÃO DO RANK ONLINE EM TEMPO REAL (FIREBASE REALTIME DATABASE)
+     ------------------------------------------------------------------------
+     Cole abaixo a URL do seu Firebase Realtime Database (plano gratuito), ex:
+     const FIREBASE_DB_URL = 'https://pegue-o-galo-default-rtdb.firebaseio.com';
+     Enquanto estiver vazio (''), o jogo usa o armazenamento local do aparelho.
+     ------------------------------------------------------------------------ */
+  const FIREBASE_DB_URL = '';
+
+  /* ------------------------------------------------------------------------
      1. REFERÊNCIAS DO DOM, PERSONAGENS E RECORDE/RANK EM TEMPO REAL
      ------------------------------------------------------------------------ */
   const startScreen = document.getElementById('startScreen');
@@ -15,6 +24,7 @@
   const charMiguelBtn = document.getElementById('charMiguelBtn');
   const charJoseBtn = document.getElementById('charJoseBtn');
   const rankListEl = document.getElementById('rankList');
+  const rankSyncStatusEl = document.getElementById('rankSyncStatus');
   const startBtn = document.getElementById('startBtn');
   const backMenuBtn = document.getElementById('backMenuBtn');
   const muteBtn = document.getElementById('muteBtn');
@@ -76,12 +86,215 @@
     return `${count} ${count === 1 ? 'galo' : 'galos'}`;
   }
 
+  function toPlayerKey(name) {
+    const clean = (name || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    return clean || 'jogador';
+  }
+
   function sortRanking(list) {
     list.sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
       return (b.updatedAt || 0) - (a.updatedAt || 0);
     });
   }
+
+  // Sincronização em tempo real do Rank Global via Firebase Realtime Database (REST + SSE)
+  const CloudRank = (() => {
+    const baseUrl = (FIREBASE_DB_URL || '').trim().replace(/\/+$/, '');
+    const enabled = /^https?:\/\/.+/i.test(baseUrl);
+    let eventSource = null;
+    let pollTimer = null;
+    let sseConnected = false;
+    const cloudMap = {};
+
+    function setBadge(online) {
+      if (!rankSyncStatusEl) return;
+      rankSyncStatusEl.classList.toggle('is-online', online);
+      rankSyncStatusEl.classList.toggle('is-local', !online);
+      rankSyncStatusEl.textContent = online ? 'Ao vivo' : 'Local';
+      rankSyncStatusEl.title = online
+        ? 'Rank global sincronizado em tempo real'
+        : 'Rank local (configure FIREBASE_DB_URL no script.js para rank global)';
+    }
+
+    function applyCloudMapToLocalRank() {
+      const merged = [];
+      Object.keys(cloudMap).forEach((k) => {
+        const item = cloudMap[k];
+        if (item && typeof item.name === 'string' && typeof item.score === 'number') {
+          merged.push({
+            name: item.name.trim().slice(0, 14),
+            char: CHARACTERS[item.char] ? item.char : 'miguel',
+            score: Math.max(0, Math.floor(item.score)),
+            updatedAt: typeof item.updatedAt === 'number' ? item.updatedAt : 0
+          });
+        }
+      });
+
+      sortRanking(merged);
+      rankingData = merged.slice(0, 25);
+
+      const prevHolder = recordHolderName;
+      const prevHigh = highScore;
+
+      if (rankingData.length > 0 && rankingData[0].score > 0) {
+        highScore = rankingData[0].score;
+        recordHolderName = rankingData[0].name;
+      }
+
+      const leaderChanged =
+        highScore !== prevHigh ||
+        (recordHolderName || '').toLowerCase() !== (prevHolder || '').toLowerCase();
+
+      saveRankingAndRecord();
+      renderRankList();
+      updateScoreUI(false, leaderChanged);
+    }
+
+    function applyFirebaseSnapshot(path, data) {
+      if (path === '/' || !path) {
+        Object.keys(cloudMap).forEach((k) => delete cloudMap[k]);
+        if (data && typeof data === 'object') {
+          Object.keys(data).forEach((k) => {
+            if (data[k]) cloudMap[k] = data[k];
+          });
+        }
+      } else {
+        const key = path.replace(/^\/+/, '').split('/')[0];
+        if (!key) return;
+        if (data === null) {
+          delete cloudMap[key];
+        } else if (typeof data === 'object') {
+          cloudMap[key] = data;
+        }
+      }
+      applyCloudMapToLocalRank();
+    }
+
+    async function migrateLocalPlayersToCloud(localSnapshot) {
+      if (!enabled || !localSnapshot || localSnapshot.length === 0) return;
+      for (let i = 0; i < localSnapshot.length; i++) {
+        const item = localSnapshot[i];
+        if (!item || !item.name) continue;
+        const key = toPlayerKey(item.name);
+        const remote = cloudMap[key];
+        // Envia apenas jogadores locais que ainda não estão na nuvem ou têm pontuação maior
+        if (!remote || typeof remote.score !== 'number' || item.score > remote.score) {
+          await pushPlayerEntry(item);
+        }
+      }
+    }
+
+    async function fetchOnce() {
+      if (!enabled) return;
+      try {
+        const resp = await fetch(`${baseUrl}/ranking.json`, { cache: 'no-store' });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        setBadge(true);
+        applyFirebaseSnapshot('/', data);
+      } catch (_) {
+        if (!sseConnected) setBadge(false);
+      }
+    }
+
+    function startRealtimeStream() {
+      if (!enabled) {
+        setBadge(false);
+        return;
+      }
+
+      // Captura os jogadores antigos do localStorage antes de sincronizar com a nuvem
+      const initialLocalPlayers = rankingData.slice();
+      fetchOnce().then(() => {
+        migrateLocalPlayersToCloud(initialLocalPlayers);
+      });
+
+      if (typeof window.EventSource === 'function') {
+        try {
+          eventSource = new EventSource(`${baseUrl}/ranking.json`);
+
+          eventSource.addEventListener('put', (ev) => {
+            sseConnected = true;
+            setBadge(true);
+            try {
+              const payload = JSON.parse(ev.data);
+              applyFirebaseSnapshot(payload.path, payload.data);
+            } catch (_) {}
+          });
+
+          eventSource.addEventListener('patch', (ev) => {
+            sseConnected = true;
+            setBadge(true);
+            try {
+              const payload = JSON.parse(ev.data);
+              if (payload.data && typeof payload.data === 'object') {
+                Object.keys(payload.data).forEach((k) => {
+                  const fullPath = payload.path === '/' ? `/${k}` : payload.path;
+                  applyFirebaseSnapshot(fullPath, payload.data[k]);
+                });
+              }
+            } catch (_) {}
+          });
+
+          eventSource.onerror = () => {
+            sseConnected = false;
+          };
+        } catch (_) {
+          sseConnected = false;
+        }
+      }
+
+      // Fallback automático a cada 5s caso o stream SSE seja interrompido em rede móvel
+      pollTimer = setInterval(() => {
+        if (document.visibilityState === 'visible' && !sseConnected) {
+          fetchOnce();
+        }
+      }, 5000);
+    }
+
+    async function pushPlayerEntry(entry) {
+      if (!enabled || !entry || !entry.name) return;
+      const key = toPlayerKey(entry.name);
+      const existing = cloudMap[key];
+
+      // Nunca sobrescreve um recorde maior do mesmo jogador na nuvem
+      if (existing && typeof existing.score === 'number' && existing.score > entry.score) {
+        return;
+      }
+
+      const payload = {
+        name: entry.name,
+        char: entry.char,
+        score: entry.score,
+        updatedAt: entry.updatedAt || Date.now()
+      };
+
+      cloudMap[key] = payload;
+
+      try {
+        const resp = await fetch(`${baseUrl}/ranking/${encodeURIComponent(key)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (resp.ok) {
+          setBadge(true);
+        }
+      } catch (_) {}
+    }
+
+    return {
+      isEnabled: () => enabled,
+      start: startRealtimeStream,
+      pushPlayerEntry
+    };
+  })();
 
   function loadSavedData() {
     try {
@@ -156,8 +369,8 @@
     if (!cleanName) return;
 
     const now = Date.now();
-    const norm = cleanName.toLowerCase();
-    const existingIdx = rankingData.findIndex((item) => item.name.toLowerCase() === norm);
+    const playerKey = toPlayerKey(cleanName);
+    const existingIdx = rankingData.findIndex((item) => toPlayerKey(item.name) === playerKey);
 
     if (existingIdx >= 0) {
       if (currentScore > rankingData[existingIdx].score) {
@@ -179,8 +392,8 @@
     }
 
     sortRanking(rankingData);
-    if (rankingData.length > 10) {
-      rankingData.length = 10;
+    if (rankingData.length > 25) {
+      rankingData.length = 25;
     }
 
     if (rankingData.length > 0 && rankingData[0].score > highScore) {
@@ -190,6 +403,12 @@
 
     saveRankingAndRecord();
     renderRankList();
+
+    // Envia para o Rank Global em tempo real (se Firebase estiver configurado)
+    const savedEntry = rankingData.find((item) => toPlayerKey(item.name) === playerKey);
+    if (savedEntry) {
+      CloudRank.pushPlayerEntry(savedEntry);
+    }
   }
 
   function renderRankList() {
@@ -206,7 +425,7 @@
     const activeNorm = currentPlayerName.trim().toLowerCase();
     const medals = ['\uD83E\uDD47', '\uD83E\uDD48', '\uD83E\uDD49'];
 
-    rankingData.slice(0, 8).forEach((entry, index) => {
+    rankingData.slice(0, 15).forEach((entry, index) => {
       const li = document.createElement('li');
       li.className = 'rank-row';
       if (index === 0) li.classList.add('is-top1');
@@ -4929,5 +5148,13 @@
     }
   });
 
+  // Sincroniza em tempo real entre abas abertas no mesmo navegador
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY_RANK || e.key === STORAGE_KEY_RECORD || e.key === STORAGE_KEY_RECORD_HOLDER) {
+      loadSavedData();
+    }
+  });
+
   loadSavedData();
+  CloudRank.start();
 })();
