@@ -23,6 +23,8 @@
   const nameErrorMsg = document.getElementById('nameErrorMsg');
   const charMiguelBtn = document.getElementById('charMiguelBtn');
   const charJoseBtn = document.getElementById('charJoseBtn');
+  const charRangoBtn = document.getElementById('charRangoBtn');
+  const charRanchoBtn = document.getElementById('charRanchoBtn');
   const rankListEl = document.getElementById('rankList');
   const rankSyncStatusEl = document.getElementById('rankSyncStatus');
   const adminBtn = document.getElementById('adminBtn');
@@ -53,6 +55,7 @@
   const joystickBase = joystickZone.querySelector('.joystick-base');
   const joystickKnob = joystickKnobEl();
   const catchBtn = document.getElementById('catchBtn');
+  const catchBtnInner = catchBtn.querySelector('.catch-btn-inner');
   const specialBtn = document.getElementById('specialBtn');
   const specialBtnLabel = document.getElementById('specialBtnLabel');
   const specialBtnTimer = document.getElementById('specialBtnTimer');
@@ -73,13 +76,33 @@
       id: 'miguel',
       name: 'Sr Miguel',
       specialShort: 'CORRER',
-      specialCallout: 'CORRIDA RÁPIDA!'
+      specialCallout: 'CORRIDA RÁPIDA!',
+      actionLabel: 'PEGAR',
+      weapon: 'melee'
     },
     jose: {
       id: 'jose',
       name: 'Sr José',
       specialShort: 'PULINHO',
-      specialCallout: 'PULINHO RÁPIDO!'
+      specialCallout: 'PULINHO RÁPIDO!',
+      actionLabel: 'PEGAR',
+      weapon: 'melee'
+    },
+    rango: {
+      id: 'rango',
+      name: 'Rango',
+      specialShort: 'RAJADA',
+      specialCallout: 'RAJADA TURBO!',
+      actionLabel: 'ATIRAR',
+      weapon: 'gun'
+    },
+    rancho: {
+      id: 'rancho',
+      name: 'Rancho',
+      specialShort: 'MACHADOS',
+      specialCallout: 'CHUVA DE MACHADOS!',
+      actionLabel: 'LANÇAR',
+      weapon: 'hatchet'
     }
   };
 
@@ -486,9 +509,10 @@
       const charSpan = document.createElement('span');
       charSpan.className = 'rank-char-badge';
       const dotSpan = document.createElement('span');
-      dotSpan.className = `rank-char-dot ${entry.char === 'jose' ? 'is-jose' : 'is-miguel'}`;
+      const validCharId = CHARACTERS[entry.char] ? entry.char : 'miguel';
+      dotSpan.className = `rank-char-dot is-${validCharId}`;
       const charText = document.createElement('span');
-      charText.textContent = CHARACTERS[entry.char] ? CHARACTERS[entry.char].name : 'Sr Miguel';
+      charText.textContent = CHARACTERS[validCharId].name;
       charSpan.appendChild(dotSpan);
       charSpan.appendChild(charText);
 
@@ -592,14 +616,24 @@
     if (!CHARACTERS[charId]) return;
     selectedCharId = charId;
 
-    const isMiguel = charId === 'miguel';
-    charMiguelBtn.classList.toggle('is-selected', isMiguel);
-    charMiguelBtn.setAttribute('aria-checked', isMiguel ? 'true' : 'false');
-    charJoseBtn.classList.toggle('is-selected', !isMiguel);
-    charJoseBtn.setAttribute('aria-checked', !isMiguel ? 'true' : 'false');
+    const charButtons = [
+      { id: 'miguel', el: charMiguelBtn },
+      { id: 'jose', el: charJoseBtn },
+      { id: 'rango', el: charRangoBtn },
+      { id: 'rancho', el: charRanchoBtn }
+    ];
+    charButtons.forEach((btn) => {
+      if (!btn.el) return;
+      const isSelected = btn.id === charId;
+      btn.el.classList.toggle('is-selected', isSelected);
+      btn.el.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+    });
 
     activeFarmerDisplay.textContent = CHARACTERS[charId].name;
     specialBtnLabel.textContent = CHARACTERS[charId].specialShort;
+    if (catchBtnInner) {
+      catchBtnInner.textContent = CHARACTERS[charId].actionLabel || 'PEGAR';
+    }
 
     try {
       localStorage.setItem(STORAGE_KEY_CHAR, charId);
@@ -1514,6 +1548,93 @@
       noise.stop(now + dur + 0.03);
     }
 
+    // Disparo rápido e seco da metralhadora do Rango (militar)
+    function playArmyGunShot() {
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
+
+      // Estalo de pólvora (ruído bandpass curto)
+      if (noiseBuffer) {
+        const noise = c.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const bp = c.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1650 + Math.random() * 250, now);
+        bp.Q.value = 1.6;
+
+        const nGain = c.createGain();
+        nGain.gain.setValueAtTime(0.001, now);
+        nGain.gain.linearRampToValueAtTime(0.24, now + 0.004);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+
+        noise.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(masterGain);
+        noise.start(now);
+        noise.stop(now + 0.075);
+      }
+
+      // Batida grave curta da metralhadora
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(210 + Math.random() * 35, now);
+      osc.frequency.exponentialRampToValueAtTime(68, now + 0.055);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.068);
+    }
+
+    // Arremesso giratório do machadinho do Rancho (cozinheiro)
+    function playHatchetThrow() {
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
+
+      if (noiseBuffer) {
+        const noise = c.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const bp = c.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.value = 2.6;
+        bp.frequency.setValueAtTime(520, now);
+        bp.frequency.exponentialRampToValueAtTime(1750, now + 0.08);
+        bp.frequency.exponentialRampToValueAtTime(680, now + 0.16);
+
+        const nGain = c.createGain();
+        nGain.gain.setValueAtTime(0.001, now);
+        nGain.gain.linearRampToValueAtTime(0.20, now + 0.03);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+
+        noise.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(masterGain);
+        noise.start(now);
+        noise.stop(now + 0.18);
+      }
+
+      // Brilho metálico suave da lâmina girando
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(980, now);
+      osc.frequency.exponentialRampToValueAtTime(1480, now + 0.07);
+      osc.frequency.exponentialRampToValueAtTime(760, now + 0.14);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    }
+
     syncMuteUI();
 
     return {
@@ -1537,6 +1658,8 @@
       playMountJacare,
       playMountCapivara,
       playWindGust,
+      playArmyGunShot,
+      playHatchetThrow,
       setRainIntensity,
       playUfoEnter,
       playUfoBeam,
@@ -1934,6 +2057,16 @@
     drawFarmCornerProps(groundCtx, fL, fT, fR, fB, u);
     drawRiverBaseAndBridge(groundCtx, fL, fR, u);
     drawWoodenFences(groundCtx, fL, fT, fR, fB, u);
+
+    // Faixa rústica abaixo da cerca inferior reservada para os controles no celular
+    if (h - fB > 18) {
+      const dockGrad = groundCtx.createLinearGradient(0, fB + 4 * u, 0, h);
+      dockGrad.addColorStop(0, 'rgba(26, 52, 14, 0.36)');
+      dockGrad.addColorStop(0.28, 'rgba(30, 58, 18, 0.56)');
+      dockGrad.addColorStop(1, 'rgba(22, 42, 13, 0.72)');
+      groundCtx.fillStyle = dockGrad;
+      groundCtx.fillRect(0, fB + 4 * u, w, h - (fB + 4 * u));
+    }
   }
 
   function drawRiverBaseAndBridge(g, fL, fR, u) {
@@ -2376,8 +2509,16 @@
     // Montaria temporária pega no rio ('jacare' = imune à gosma | 'capivara' = muito rápido)
     mountType: null,
     mountTimer: 0,
-    mountStepPhase: 0
+    mountStepPhase: 0,
+    // Armas dos novos personagens (Rango: metralhadora | Rancho: machadinhos)
+    gunBurstLeft: 0,
+    gunBurstTimer: 0,
+    weaponRecoil: 0,
+    specialVolleyTimer: 0
   };
+
+  // Projéteis disparados pelo jogador (balas do Rango e machadinhos giratórios do Rancho)
+  const playerProjectiles = [];
 
   // Múltiplas galinhas/galos (limite de 3 no cenário) + múltiplos OVNIs
   const MAX_BIRDS = 3;
@@ -2495,15 +2636,28 @@
     const safe = getSafeAreaInsets();
     const u = viewport.unit;
     const outerPad = 14 * u;
+    const isPortrait = newH >= newW;
+    const isCompactLandscape = !isPortrait && newH <= 540;
+
+    // Reserva espaço livre abaixo da cerca inferior para os controles touch não ficarem na frente do rio no celular
+    let bottomControlPad;
+    if (isPortrait) {
+      const baseDock = newW <= 390 ? 136 : 154;
+      bottomControlPad = clamp(Math.max(safe.bottom + baseDock, Math.round(newH * 0.21)), 126, Math.round(newH * 0.31));
+    } else if (isCompactLandscape) {
+      bottomControlPad = clamp(Math.max(safe.bottom + 108, Math.round(newH * 0.27)), 96, Math.round(newH * 0.34));
+    } else {
+      bottomControlPad = clamp(Math.max(safe.bottom + 128, Math.round(newH * 0.16)), 110, 168);
+    }
 
     arena.fenceLeft = Math.round(Math.max(safe.left + 8, outerPad));
     arena.fenceRight = Math.round(newW - Math.max(safe.right + 8, outerPad));
     arena.fenceTop = Math.round(Math.max(safe.top + 8, outerPad));
-    arena.fenceBottom = Math.round(newH - Math.max(safe.bottom + 8, outerPad));
+    arena.fenceBottom = Math.round(Math.max(arena.fenceTop + 170, newH - bottomControlPad));
 
     const innerMarginX = 14 * u;
     const innerMarginTop = 22 * u;
-    const innerMarginBottom = 12 * u;
+    const innerMarginBottom = 10 * u;
 
     arena.minX = arena.fenceLeft + innerMarginX;
     arena.maxX = arena.fenceRight - innerMarginX;
@@ -2512,12 +2666,12 @@
     arena.width = Math.max(80, arena.maxX - arena.minX);
     arena.height = Math.max(80, arena.maxY - arena.minY);
 
-    // Faixa do rio correndo na parte de baixo do mapa
-    const riverH = clamp(arena.height * 0.16, 44 * u, 74 * u);
+    // Faixa do rio correndo na parte de baixo do mapa (já elevada acima dos controles!)
+    const riverH = clamp(arena.height * 0.17, 38 * u, 68 * u);
     arena.riverBottom = arena.fenceBottom - 6 * u;
     arena.riverTop = arena.riverBottom - riverH;
     arena.riverY = arena.riverTop + riverH * 0.52;
-    arena.landMaxY = Math.max(arena.minY + 60 * u, arena.riverTop - 12 * u);
+    arena.landMaxY = Math.max(arena.minY + 56 * u, arena.riverTop - 10 * u);
 
     player.radius = 16.5 * u;
     riverCreature.radius = 20 * u;
@@ -2591,6 +2745,11 @@
       slimeBalls.forEach((sb) => {
         sb.targetX = clamp(remapX(sb.targetX), arena.minX + 15 * u, arena.maxX - 15 * u);
         sb.targetY = clamp(remapY(sb.targetY), arena.minY + 15 * u, arena.maxY - 15 * u);
+      });
+
+      playerProjectiles.forEach((pr) => {
+        pr.x = clamp(remapX(pr.x), arena.fenceLeft, arena.fenceRight);
+        pr.y = clamp(remapY(pr.y), arena.fenceTop, arena.fenceBottom);
       });
     }
 
@@ -3130,7 +3289,7 @@
         '#ffd659',
         '#4a2104'
       );
-    } else {
+    } else if (selectedCharId === 'jose') {
       // Sr José: Especial Rápido Dando Pulinho
       player.specialHopPhase = 0.18;
       SoundFX.playJoseHop(0);
@@ -3142,9 +3301,177 @@
         '#b8ff66',
         '#173d08'
       );
+    } else if (selectedCharId === 'rango') {
+      // Rango: Rajada Turbo de Metralhadora!
+      player.specialVolleyTimer = 0.16;
+      [-0.16, 0, 0.16].forEach((off) => fireRangoBullet(off, true));
+      spawnFootParticle(player.x, player.y + 14 * u, 6, 1.4);
+      spawnFloatingText(
+        player.x,
+        player.y - 28 * u,
+        CHARACTERS.rango.specialCallout,
+        '#ffe066',
+        '#2b3614'
+      );
+    } else if (selectedCharId === 'rancho') {
+      // Rancho: Chuva de Machadinhos em Leque!
+      player.specialVolleyTimer = 0.56;
+      [-0.34, 0, 0.34].forEach((off) => throwRanchoHatchet(off, true));
+      spawnFootParticle(player.x, player.y + 14 * u, 6, 1.4);
+      spawnFloatingText(
+        player.x,
+        player.y - 28 * u,
+        CHARACTERS.rancho.specialCallout,
+        '#ff9e8a',
+        '#4a130b'
+      );
     }
 
     syncSpecialButtonUI();
+  }
+
+  // ---- PROJÉTEIS DOS NOVOS PERSONAGENS: RANGO (METRALHADORA) E RANCHO (MACHADINHOS) ----
+  function fireRangoBullet(angleOffset = 0, isSpecialShot = false) {
+    const u = viewport.unit;
+    const ang = player.angle + angleOffset;
+    const muzzleDist = 19 * u;
+    const mx = player.x + Math.cos(ang) * muzzleDist;
+    const my = player.y - 2 * u + Math.sin(ang) * muzzleDist;
+    const speed = (isSpecialShot ? 520 : 475) * u;
+
+    playerProjectiles.push({
+      kind: 'bullet',
+      x: mx,
+      y: my,
+      vx: Math.cos(ang) * speed,
+      vy: Math.sin(ang) * speed,
+      angle: ang,
+      rot: ang,
+      vRot: 0,
+      radius: (isSpecialShot ? 9.5 : 8.5) * u,
+      life: 0,
+      maxLife: 0.62,
+      special: isSpecialShot
+    });
+
+    player.weaponRecoil = 1.0;
+    SoundFX.playArmyGunShot();
+
+    // Clarão rápido e cápsula de bala saindo da metralhadora
+    particles.push({
+      type: 'spark',
+      x: mx,
+      y: my,
+      vx: Math.cos(ang + randRange(-0.4, 0.4)) * randRange(45, 95) * u,
+      vy: Math.sin(ang + randRange(-0.4, 0.4)) * randRange(45, 95) * u,
+      size: randRange(2.8, 4.6) * u,
+      life: 0,
+      maxLife: 0.16,
+      color: '#ffe26a'
+    });
+  }
+
+  function throwRanchoHatchet(angleOffset = 0, isSpecialThrow = false) {
+    const u = viewport.unit;
+    const ang = player.angle + angleOffset;
+    const startDist = 14 * u;
+    const hx = player.x + Math.cos(ang) * startDist;
+    const hy = player.y - 4 * u + Math.sin(ang) * startDist;
+    const speed = (isSpecialThrow ? 395 : 355) * u;
+
+    playerProjectiles.push({
+      kind: 'hatchet',
+      x: hx,
+      y: hy,
+      vx: Math.cos(ang) * speed,
+      vy: Math.sin(ang) * speed,
+      angle: ang,
+      rot: ang,
+      vRot: (player.facingX >= 0 ? 1 : -1) * 20,
+      radius: (isSpecialThrow ? 15.5 : 13.5) * u,
+      life: 0,
+      maxLife: 0.86,
+      special: isSpecialThrow
+    });
+
+    player.weaponRecoil = 1.0;
+    SoundFX.playHatchetThrow();
+  }
+
+  function updatePlayerProjectiles(dt) {
+    const u = viewport.unit;
+
+    for (let i = playerProjectiles.length - 1; i >= 0; i--) {
+      const pr = playerProjectiles[i];
+      pr.life += dt;
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+
+      if (pr.kind === 'hatchet') {
+        pr.rot += pr.vRot * dt;
+        if (Math.random() < dt * 24) {
+          particles.push({
+            type: 'spark',
+            x: pr.x + randRange(-4, 4) * u,
+            y: pr.y + randRange(-4, 4) * u,
+            vx: -pr.vx * 0.12,
+            vy: -pr.vy * 0.12,
+            size: randRange(2.0, 3.4) * u,
+            life: 0,
+            maxLife: 0.18,
+            color: pr.special ? '#ffcf96' : '#e6f2fa'
+          });
+        }
+      }
+
+      // Saiu da cerca ou acabou o alcance
+      if (
+        pr.life >= pr.maxLife ||
+        pr.x < arena.fenceLeft - 24 * u ||
+        pr.x > arena.fenceRight + 24 * u ||
+        pr.y < arena.fenceTop - 24 * u ||
+        pr.y > arena.fenceBottom + 24 * u
+      ) {
+        playerProjectiles.splice(i, 1);
+        continue;
+      }
+
+      // 1) Acertou alguma galinha ou galo -> captura imediata!
+      let hitSomething = false;
+      for (let bi = 0; bi < birds.length; bi++) {
+        const b = birds[bi];
+        const dist = Math.hypot(pr.x - b.x, pr.y - b.y);
+        if (dist <= pr.radius + b.radius + 5 * u) {
+          onBirdCaptured(bi);
+          hitSomething = true;
+          break;
+        }
+      }
+      if (hitSomething) {
+        playerProjectiles.splice(i, 1);
+        continue;
+      }
+
+      // 2) Acertou o Jacaré ou Capivara no rio -> monta imediatamente!
+      if (riverCreature.active) {
+        const distRc = Math.hypot(pr.x - riverCreature.x, pr.y - riverCreature.y);
+        if (distRc <= pr.radius + riverCreature.radius + 6 * u) {
+          mountRiverCreature(riverCreature.type);
+          playerProjectiles.splice(i, 1);
+          continue;
+        }
+      }
+
+      // 3) Acertou o ET fixo na lateral -> dispara a emboscada "ETS ATACAR!"
+      if (alien.active && alien.phase === 'fixed' && !alienAmbush.active) {
+        const distEt = Math.hypot(pr.x - alien.x, pr.y - alien.y);
+        if (distEt <= pr.radius + alien.radius + 5 * u) {
+          onAlienCaught();
+          playerProjectiles.splice(i, 1);
+          continue;
+        }
+      }
+    }
   }
 
   function countTotalBirds() {
@@ -3257,10 +3584,40 @@
     if (!gameRunning || player.cooldownTimer > 0) return;
 
     const u = viewport.unit;
+    const slowMult = player.slowTimer > 0 ? 0.62 : 1.0;
+
+    if (selectedCharId === 'rango') {
+      // Rango: dispara rajada de 3 tiros de metralhadora para pegar tudo à distância!
+      player.cooldownTimer = 0.30;
+      player.grabActiveTimer = 0.10;
+      player.grabVisualTimer = 0.16;
+      player.lungeSpeed = 62 * u * slowMult;
+      player.gunBurstLeft = 2;
+      player.gunBurstTimer = 0.075;
+
+      catchBtn.classList.add('is-cooldown');
+      fireRangoBullet(randRange(-0.04, 0.04), false);
+      checkCaptureCollision();
+      return;
+    }
+
+    if (selectedCharId === 'rancho') {
+      // Rancho: arremessa um machadinho giratório para pegar tudo à distância!
+      player.cooldownTimer = 0.36;
+      player.grabActiveTimer = 0.12;
+      player.grabVisualTimer = 0.22;
+      player.lungeSpeed = 105 * u * slowMult;
+
+      catchBtn.classList.add('is-cooldown');
+      throwRanchoHatchet(0, false);
+      spawnFootParticle(player.x, player.y + 12 * u, 2, 0.9);
+      checkCaptureCollision();
+      return;
+    }
+
     player.cooldownTimer = CATCH_COOLDOWN;
     player.grabActiveTimer = 0.15;
     player.grabVisualTimer = 0.25;
-    const slowMult = player.slowTimer > 0 ? 0.62 : 1.0;
     player.lungeSpeed = 165 * u * slowMult;
 
     catchBtn.classList.add('is-cooldown');
@@ -3417,7 +3774,8 @@
     positions.forEach((pos, idx) => {
       const hiddenX = pos.side === -1 ? -46 * u : w + 46 * u;
       const peekX = pos.side === -1 ? arena.fenceLeft + 14 * u : arena.fenceRight - 14 * u;
-      const ey = arena.minY + arena.height * pos.ny;
+      const landH = Math.max(80 * u, arena.landMaxY - arena.minY);
+      const ey = arena.minY + landH * pos.ny;
       alienAmbush.squad.push({
         side: pos.side,
         x: hiddenX,
@@ -3527,12 +3885,13 @@
     const u = viewport.unit;
     const w = viewport.width;
 
-    // Posiciona o ET fixo na borda lateral para jogar gosmas e provocar captura acidental
+    // Posiciona o ET fixo na borda lateral (acima do rio) para jogar gosmas e provocar captura acidental
     const side = Math.random() < 0.5 ? -1 : 1;
+    const landH = Math.max(80 * u, arena.landMaxY - arena.minY);
     const targetY = clamp(
-      arena.minY + arena.height * randRange(0.28, 0.72),
-      arena.minY + 48 * u,
-      arena.maxY - 48 * u
+      arena.minY + landH * randRange(0.24, 0.78),
+      arena.minY + 38 * u,
+      arena.landMaxY - 22 * u
     );
 
     alien.active = true;
@@ -4190,6 +4549,20 @@
       player.grabVisualTimer = Math.max(0, player.grabVisualTimer - dt);
     }
 
+    if (player.weaponRecoil > 0) {
+      player.weaponRecoil = Math.max(0, player.weaponRecoil - dt * 7.5);
+    }
+
+    // Disparo em rajada curta da metralhadora do Rango
+    if (player.gunBurstLeft > 0) {
+      player.gunBurstTimer -= dt;
+      if (player.gunBurstTimer <= 0) {
+        player.gunBurstLeft -= 1;
+        player.gunBurstTimer = 0.075;
+        fireRangoBullet(randRange(-0.055, 0.055), false);
+      }
+    }
+
     // Temporizadores do Especial
     let specialChanged = false;
     if (player.specialActiveTimer > 0) {
@@ -4281,7 +4654,9 @@
     }
 
     const isSpecialActive = player.specialActiveTimer > 0;
-    const specialBoost = isSpecialActive ? 1.78 : 1.0;
+    const specialBoost = isSpecialActive
+      ? (selectedCharId === 'rango' ? 1.36 : selectedCharId === 'rancho' ? 1.40 : 1.78)
+      : 1.0;
     const mountBoost =
       player.mountType === 'capivara' && player.mountTimer > 0
         ? 1.56
@@ -4363,7 +4738,7 @@
             color: '#ffd147'
           });
         }
-      } else {
+      } else if (selectedCharId === 'jose') {
         // Sr José: corrida rápida dando pulinhos seguidos!
         const prevHopIndex = Math.floor(player.specialHopPhase / Math.PI);
         player.specialHopPhase += dt * 13.8;
@@ -4387,6 +4762,48 @@
             life: 0,
             maxLife: 0.26,
             color: '#baff66'
+          });
+        }
+      } else if (selectedCharId === 'rango') {
+        // Rango: Rajada automática de metralhadora enquanto o Especial estiver ativo!
+        player.specialHopOffset = 0;
+        player.specialVolleyTimer -= dt;
+        if (player.specialVolleyTimer <= 0) {
+          player.specialVolleyTimer = 0.145;
+          fireRangoBullet(randRange(-0.12, 0.12), true);
+        }
+        if (Math.random() < dt * 20) {
+          particles.push({
+            type: 'spark',
+            x: player.x - Math.cos(player.angle) * 8 * u,
+            y: player.y + randRange(-6, 10) * u,
+            vx: -Math.cos(player.angle) * randRange(35, 80) * u,
+            vy: randRange(-18, 18) * u,
+            size: randRange(2.2, 3.8) * u,
+            life: 0,
+            maxLife: 0.24,
+            color: '#ffe066'
+          });
+        }
+      } else if (selectedCharId === 'rancho') {
+        // Rancho: Chuva de machadinhos em leque enquanto o Especial estiver ativo!
+        player.specialHopOffset = 0;
+        player.specialVolleyTimer -= dt;
+        if (player.specialVolleyTimer <= 0) {
+          player.specialVolleyTimer = 0.56;
+          [-0.34, 0, 0.34].forEach((off) => throwRanchoHatchet(off, true));
+        }
+        if (Math.random() < dt * 20) {
+          particles.push({
+            type: 'spark',
+            x: player.x + randRange(-8, 8) * u,
+            y: player.y + randRange(-8, 8) * u,
+            vx: randRange(-25, 25) * u,
+            vy: randRange(-25, 25) * u,
+            size: randRange(2.2, 3.6) * u,
+            life: 0,
+            maxLife: 0.24,
+            color: '#ff9070'
           });
         }
       }
@@ -5118,9 +5535,108 @@
     }
   }
 
+  function drawPlayerProjectiles() {
+    const u = viewport.unit;
+    playerProjectiles.forEach((pr) => {
+      if (pr.kind === 'bullet') {
+        // Balas douradas da metralhadora do Rango com rastro luminoso
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+        ctx.rotate(pr.angle);
+
+        const trailLen = pr.special ? 20 * u : 15 * u;
+        const grad = ctx.createLinearGradient(-trailLen, 0, 5 * u, 0);
+        grad.addColorStop(0, 'rgba(255, 224, 96, 0)');
+        grad.addColorStop(0.65, 'rgba(255, 210, 72, 0.72)');
+        grad.addColorStop(1, '#fff9d6');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(-trailLen * 0.35, 0, trailLen * 0.65, 2.8 * u, 0, 0, TAU);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffe052';
+        ctx.strokeStyle = '#6e4009';
+        ctx.lineWidth = 1.2 * u;
+        ctx.beginPath();
+        ctx.ellipse(2 * u, 0, 5.2 * u, 2.6 * u, 0, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(3.5 * u, -0.5 * u, 1.3 * u, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        // Machadinho / cutelo giratório do Rancho (cozinheiro)
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+
+        // Sombra no chão acompanhando o machadinho no ar
+        ctx.fillStyle = 'rgba(18, 36, 10, 0.24)';
+        ctx.beginPath();
+        ctx.ellipse(0, 12 * u, 9 * u, 4 * u, 0, 0, TAU);
+        ctx.fill();
+
+        // Arco brilhante de movimento giratório
+        ctx.strokeStyle = pr.special ? 'rgba(255, 195, 130, 0.62)' : 'rgba(220, 240, 255, 0.56)';
+        ctx.lineWidth = 2.2 * u;
+        ctx.beginPath();
+        ctx.arc(0, 0, 11.5 * u, pr.rot - 1.5, pr.rot + 0.3);
+        ctx.stroke();
+
+        ctx.rotate(pr.rot);
+        const s = pr.special ? 1.15 : 1.0;
+
+        // Cabo de madeira do machadinho
+        ctx.strokeStyle = '#47230a';
+        ctx.lineWidth = 4.6 * u * s;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-9 * u * s, 0);
+        ctx.lineTo(4 * u * s, 0);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#a35d24';
+        ctx.lineWidth = 2.8 * u * s;
+        ctx.beginPath();
+        ctx.moveTo(-8.5 * u * s, 0);
+        ctx.lineTo(3.5 * u * s, 0);
+        ctx.stroke();
+
+        // Lâmina de aço afiada
+        ctx.fillStyle = '#d7e3ed';
+        ctx.strokeStyle = '#3a4854';
+        ctx.lineWidth = 1.5 * u;
+        ctx.beginPath();
+        ctx.moveTo(0.5 * u * s, -2 * u * s);
+        ctx.lineTo(9.5 * u * s, -7.5 * u * s);
+        ctx.quadraticCurveTo(12.2 * u * s, 0.5 * u * s, 8.2 * u * s, 8.2 * u * s);
+        ctx.lineTo(0.5 * u * s, 3.2 * u * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Fio brilhante da lâmina
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5 * u;
+        ctx.beginPath();
+        ctx.moveTo(9.0 * u * s, -6.2 * u * s);
+        ctx.quadraticCurveTo(11.1 * u * s, 0.4 * u * s, 7.8 * u * s, 6.8 * u * s);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    });
+  }
+
   function drawFarmer34() {
     const u = viewport.unit;
     const isMiguel = selectedCharId === 'miguel';
+    const isJose = selectedCharId === 'jose';
+    const isRango = selectedCharId === 'rango';
+    const isRancho = selectedCharId === 'rancho';
     const isSlowed = player.slowTimer > 0;
     const isSpecial = player.specialActiveTimer > 0;
     const hopOffset = player.specialHopOffset;
@@ -5198,7 +5714,13 @@
     ctx.fill();
 
     if (isSpecial) {
-      ctx.strokeStyle = isMiguel ? 'rgba(255, 214, 74, 0.75)' : 'rgba(156, 255, 94, 0.78)';
+      ctx.strokeStyle = isMiguel
+        ? 'rgba(255, 214, 74, 0.75)'
+        : isJose
+          ? 'rgba(156, 255, 94, 0.78)'
+          : isRango
+            ? 'rgba(255, 192, 68, 0.82)'
+            : 'rgba(255, 118, 92, 0.82)';
       ctx.lineWidth = 2.2 * u;
       ctx.beginPath();
       ctx.ellipse(player.x, player.y + 15 * u, 18 * u * shadowScale, 7.8 * u * shadowScale, 0, 0, TAU);
@@ -5258,8 +5780,16 @@
     }
 
     // 3) Pernas e botas (dobram alegremente no ar durante o Pulinho Rápido do Sr José)
-    const pantsColor = isMiguel ? '#265c8f' : '#5e3c20';
-    const isHoppingAir = !isMiguel && hopOffset > 4 * u;
+    const pantsColor = isMiguel
+      ? '#265c8f'
+      : isJose
+        ? '#5e3c20'
+        : isRango
+          ? '#3b4d24'
+          : '#2f343a';
+    const bootColorA = isRango || isRancho ? '#1e2124' : '#4a260e';
+    const bootColorB = isRango || isRancho ? '#2a2e33' : '#592f13';
+    const isHoppingAir = isJose && hopOffset > 4 * u;
     const legAngleA = isHoppingAir ? -0.58 : -step * 0.44;
     const legAngleB = isHoppingAir ? 0.58 : step * 0.44;
 
@@ -5268,8 +5798,8 @@
     ctx.rotate(legAngleA);
     ctx.fillStyle = pantsColor;
     ctx.fillRect(-3 * u, 0, 6 * u, 7 * u);
-    ctx.fillStyle = '#4a260e';
-    ctx.strokeStyle = '#241104';
+    ctx.fillStyle = bootColorA;
+    ctx.strokeStyle = '#181410';
     ctx.lineWidth = 1.2 * u;
     ctx.beginPath();
     ctx.roundRect(-3.2 * u, 5.5 * u, 7.8 * u, 4.5 * u, 2 * u);
@@ -5282,8 +5812,8 @@
     ctx.rotate(legAngleB);
     ctx.fillStyle = pantsColor;
     ctx.fillRect(-3 * u, 0, 6 * u, 7 * u);
-    ctx.fillStyle = '#592f13';
-    ctx.strokeStyle = '#241104';
+    ctx.fillStyle = bootColorB;
+    ctx.strokeStyle = '#181410';
     ctx.lineWidth = 1.2 * u;
     ctx.beginPath();
     ctx.roundRect(-3.0 * u, 5.5 * u, 8.0 * u, 4.5 * u, 2 * u);
@@ -5292,8 +5822,28 @@
     ctx.restore();
 
     // 4) Braço de trás
-    const shirtColor = isMiguel ? '#d63e2f' : '#3a8c3e';
-    const shirtStroke = isMiguel ? '#5c1811' : '#1b451d';
+    const shirtColor = isMiguel
+      ? '#d63e2f'
+      : isJose
+        ? '#3a8c3e'
+        : isRango
+          ? '#4f6632'
+          : '#f7f5f0';
+    const shirtStroke = isMiguel
+      ? '#5c1811'
+      : isJose
+        ? '#1b451d'
+        : isRango
+          ? '#223013'
+          : '#6b655d';
+    const skinColor = isMiguel
+      ? '#f5c193'
+      : isJose
+        ? '#e5ab7a'
+        : isRango
+          ? '#e8b384'
+          : '#f5c397';
+
     ctx.save();
     ctx.translate(6.5 * u, -2 * u);
     ctx.rotate(isHoppingAir ? -0.65 : (-step * 0.45 - (grabReach > 0 ? 0.5 : 0)));
@@ -5304,7 +5854,7 @@
     ctx.roundRect(-2.5 * u, 0, 5.5 * u, 9.5 * u, 2.5 * u);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = isMiguel ? '#f5c193' : '#e5ab7a';
+    ctx.fillStyle = skinColor;
     ctx.beginPath();
     ctx.arc(0.5 * u + grabReach * 0.3, 10 * u, 2.8 * u, 0, TAU);
     ctx.fill();
@@ -5312,7 +5862,7 @@
 
     // 5) Tronco e roupas
     ctx.fillStyle = shirtColor;
-    ctx.strokeStyle = '#2b1508';
+    ctx.strokeStyle = isRancho ? '#59534c' : '#2b1508';
     ctx.lineWidth = 1.7 * u;
     ctx.beginPath();
     ctx.roundRect(-9.2 * u, -6 * u, 18.4 * u, 15.5 * u, 5.5 * u);
@@ -5332,7 +5882,7 @@
       ctx.arc(-5.1 * u, 0.2 * u, 1.3 * u, 0, TAU);
       ctx.arc(5.1 * u, 0.2 * u, 1.3 * u, 0, TAU);
       ctx.fill();
-    } else {
+    } else if (isJose) {
       ctx.fillStyle = '#784520';
       ctx.beginPath();
       ctx.roundRect(-8.8 * u, -5.5 * u, 5.8 * u, 14.5 * u, 2 * u);
@@ -5349,12 +5899,57 @@
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+    } else if (isRango) {
+      // Manchas camufladas da farda + colete tático e cinto militar
+      ctx.fillStyle = '#33441f';
+      ctx.beginPath();
+      ctx.ellipse(-4.5 * u, -1 * u, 3.8 * u, 2.8 * u, 0.3, 0, TAU);
+      ctx.ellipse(4.5 * u, 4 * u, 4.0 * u, 2.8 * u, -0.2, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#6c8041';
+      ctx.beginPath();
+      ctx.ellipse(3.5 * u, -2.5 * u, 3.2 * u, 2.4 * u, 0.2, 0, TAU);
+      ctx.fill();
+
+      // Colete tático central e cinto com fivela dourada
+      ctx.fillStyle = '#374722';
+      ctx.fillRect(-3.8 * u, -5.5 * u, 7.6 * u, 13.5 * u);
+      ctx.fillStyle = '#262119';
+      ctx.fillRect(-9 * u, 4.2 * u, 18 * u, 3.2 * u);
+      ctx.fillStyle = '#e0b84c';
+      ctx.fillRect(-2.2 * u, 3.8 * u, 4.4 * u, 4.0 * u);
+    } else if (isRancho) {
+      // Lenço vermelho de chef + botões duplos do dólmã branco
+      ctx.fillStyle = '#d93226';
+      ctx.strokeStyle = '#751710';
+      ctx.lineWidth = 1.1 * u;
+      ctx.beginPath();
+      ctx.moveTo(-5.5 * u, -5.8 * u);
+      ctx.lineTo(5.5 * u, -5.8 * u);
+      ctx.lineTo(1.0 * u, 1.2 * u);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#3d3935';
+      [-2.5, 2.8].forEach((bx) => {
+        [2.2, 6.0].forEach((by) => {
+          ctx.beginPath();
+          ctx.arc(bx * u, by * u, 1.2 * u, 0, TAU);
+          ctx.fill();
+        });
+      });
     }
 
-    // 6) Braço da frente
+    // 6) Braço da frente (+ arma do Rango ou machadinho do Rancho)
     ctx.save();
     ctx.translate(-6.8 * u, -2 * u);
-    ctx.rotate(isHoppingAir ? 0.55 : (step * 0.45 - (grabReach > 0 ? 0.85 : 0)));
+    const frontArmRot = isRango
+      ? -0.22
+      : isRancho
+        ? (step * 0.35 - (player.weaponRecoil > 0 ? player.weaponRecoil * 1.15 : 0))
+        : (isHoppingAir ? 0.55 : (step * 0.45 - (grabReach > 0 ? 0.85 : 0)));
+    ctx.rotate(frontArmRot);
     ctx.fillStyle = shirtColor;
     ctx.strokeStyle = shirtStroke;
     ctx.lineWidth = 1.3 * u;
@@ -5362,17 +5957,95 @@
     ctx.roundRect(-3 * u, 0, 5.6 * u, 9.5 * u + grabReach * 0.35, 2.5 * u);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = isMiguel ? '#f5c193' : '#e5ab7a';
+    ctx.fillStyle = skinColor;
     ctx.strokeStyle = '#754420';
     ctx.lineWidth = 1 * u;
     ctx.beginPath();
     ctx.arc(-0.2 * u, 10 * u + grabReach * 0.45, 3.0 * u, 0, TAU);
     ctx.fill();
     ctx.stroke();
+
+    // Machadinho na mão do Rancho (cozinheiro)
+    if (isRancho) {
+      ctx.save();
+      ctx.translate(1.5 * u, 10 * u);
+      ctx.rotate(-0.65);
+      ctx.strokeStyle = '#7d4418';
+      ctx.lineWidth = 2.6 * u;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 3 * u);
+      ctx.lineTo(0, -10 * u);
+      ctx.stroke();
+
+      ctx.fillStyle = '#dce7f0';
+      ctx.strokeStyle = '#3f4d59';
+      ctx.lineWidth = 1.2 * u;
+      ctx.beginPath();
+      ctx.moveTo(-1 * u, -10 * u);
+      ctx.lineTo(8.5 * u, -12 * u);
+      ctx.lineTo(7.5 * u, -3.5 * u);
+      ctx.lineTo(-1 * u, -5 * u);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
     ctx.restore();
 
+    // Metralhadora do Rango (exército) posicionada na frente do tronco
+    if (isRango) {
+      const kick = player.weaponRecoil * 3.8 * u;
+      ctx.save();
+      ctx.translate(2.5 * u - kick, 2.5 * u);
+
+      // Coronha de madeira/polímero
+      ctx.fillStyle = '#2d3136';
+      ctx.strokeStyle = '#14171a';
+      ctx.lineWidth = 1.2 * u;
+      ctx.beginPath();
+      ctx.roundRect(-10 * u, -2.4 * u, 7.5 * u, 5.2 * u, 1.5 * u);
+      ctx.fill();
+      ctx.stroke();
+
+      // Carregador curvo
+      ctx.fillStyle = '#23272b';
+      ctx.beginPath();
+      ctx.roundRect(1.5 * u, 2.2 * u, 4.0 * u, 7.2 * u, 1.4 * u);
+      ctx.fill();
+      ctx.stroke();
+
+      // Corpo principal da metralhadora
+      ctx.fillStyle = '#474f57';
+      ctx.beginPath();
+      ctx.roundRect(-3.5 * u, -3.2 * u, 15.5 * u, 6.2 * u, 2 * u);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cano metálico perfurado
+      ctx.fillStyle = '#25292e';
+      ctx.fillRect(11.5 * u, -1.7 * u, 8.5 * u, 3.0 * u);
+      ctx.strokeRect(11.5 * u, -1.7 * u, 8.5 * u, 3.0 * u);
+
+      // Detalhe dourado da mira/culatra
+      ctx.fillStyle = '#e6c24c';
+      ctx.fillRect(0.5 * u, -4.4 * u, 3.5 * u, 1.5 * u);
+
+      // Clarão de disparo na ponta do cano!
+      if (player.weaponRecoil > 0.45) {
+        ctx.fillStyle = 'rgba(255, 226, 86, 0.92)';
+        ctx.beginPath();
+        ctx.arc(21.5 * u, -0.2 * u, 5.2 * u, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(21.5 * u, -0.2 * u, 2.4 * u, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // 7) Cabeça e Rosto
-    const skinColor = isMiguel ? '#f5c193' : '#e5ab7a';
     ctx.fillStyle = skinColor;
     ctx.strokeStyle = '#593216';
     ctx.lineWidth = 1.6 * u;
@@ -5381,10 +6054,12 @@
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(235, 105, 90, 0.32)';
-    ctx.beginPath();
-    ctx.arc(5.5 * u, -11.5 * u, 1.8 * u, 0, TAU);
-    ctx.fill();
+    if (!isRango) {
+      ctx.fillStyle = 'rgba(235, 105, 90, 0.32)';
+      ctx.beginPath();
+      ctx.arc(5.5 * u, -11.5 * u, 1.8 * u, 0, TAU);
+      ctx.fill();
+    }
 
     ctx.fillStyle = '#21130a';
     ctx.beginPath();
@@ -5420,7 +6095,7 @@
       ctx.bezierCurveTo(7.8 * u, -12.2 * u, 4.0 * u, -13.0 * u, 2.0 * u, -11.2 * u);
       ctx.fill();
       ctx.stroke();
-    } else {
+    } else if (isJose) {
       ctx.strokeStyle = '#331e10';
       ctx.lineWidth = 1.2 * u;
       ctx.beginPath();
@@ -5441,40 +6116,119 @@
       ctx.quadraticCurveTo(7.4 * u, -4.5 * u, 1.2 * u, -4.5 * u);
       ctx.quadraticCurveTo(-5.8 * u, -4.8 * u, -6.8 * u, -11.5 * u);
       ctx.fill();
+    } else if (isRango) {
+      // Pintura tática verde nas bochechas e sobrancelhas firmes
+      ctx.fillStyle = '#293b18';
+      ctx.fillRect(-5.0 * u, -11.8 * u, 4.2 * u, 1.8 * u);
+      ctx.fillRect(3.2 * u, -11.8 * u, 4.2 * u, 1.8 * u);
+
+      ctx.strokeStyle = '#2e1d10';
+      ctx.lineWidth = 1.6 * u;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-3.0 * u, -16.8 * u);
+      ctx.lineTo(0.8 * u, -16.0 * u);
+      ctx.moveTo(6.6 * u, -16.8 * u);
+      ctx.lineTo(3.0 * u, -16.0 * u);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#5e3418';
+      ctx.lineWidth = 1.5 * u;
+      ctx.beginPath();
+      ctx.moveTo(-0.5 * u, -9.2 * u);
+      ctx.lineTo(4.2 * u, -9.2 * u);
+      ctx.stroke();
+    } else if (isRancho) {
+      // Bigodão clássico de chef cozinheiro
+      ctx.fillStyle = '#4a2b14';
+      ctx.beginPath();
+      ctx.moveTo(2.0 * u, -10.8 * u);
+      ctx.bezierCurveTo(-0.2 * u, -12.6 * u, -4.4 * u, -11.8 * u, -5.6 * u, -9.4 * u);
+      ctx.bezierCurveTo(-2.8 * u, -8.4 * u, 0.4 * u, -9.2 * u, 2.0 * u, -10.0 * u);
+      ctx.bezierCurveTo(3.6 * u, -9.2 * u, 6.6 * u, -8.4 * u, 8.2 * u, -9.6 * u);
+      ctx.bezierCurveTo(7.4 * u, -12.0 * u, 4.0 * u, -12.6 * u, 2.0 * u, -10.8 * u);
+      ctx.fill();
     }
 
-    // 8) Chapéu de palha no topo
+    // 8) Chapéu / Capacete no topo
     ctx.save();
     ctx.translate(0, -20.5 * u);
     ctx.rotate(-0.05);
 
-    const brimColor = isMiguel ? '#ebc163' : '#cfa052';
-    const crownColor = isMiguel ? '#f7d883' : '#e0b469';
-    const ribbonColor = isMiguel ? '#c92e24' : '#236e38';
+    if (isRango) {
+      // Capacete militar camuflado do Exército
+      ctx.fillStyle = '#4c662e';
+      ctx.strokeStyle = '#202e12';
+      ctx.lineWidth = 1.7 * u;
+      ctx.beginPath();
+      ctx.moveTo(-11.2 * u, 2.2 * u);
+      ctx.bezierCurveTo(-11.5 * u, -8.2 * u, 11.5 * u, -8.2 * u, 11.2 * u, 2.2 * u);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    ctx.fillStyle = brimColor;
-    ctx.strokeStyle = '#6b4411';
-    ctx.lineWidth = 1.6 * u;
-    ctx.beginPath();
-    ctx.ellipse(0, 1.5 * u, 15.8 * u, 4.6 * u, 0, 0, TAU);
-    ctx.fill();
-    ctx.stroke();
+      // Aba frontal do capacete e brilho
+      ctx.fillStyle = '#384f20';
+      ctx.beginPath();
+      ctx.ellipse(0.5 * u, 2.2 * u, 12.2 * u, 3.0 * u, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
 
-    ctx.fillStyle = crownColor;
-    ctx.beginPath();
-    ctx.moveTo(-9.2 * u, 0.8 * u);
-    ctx.quadraticCurveTo(-8.5 * u, -8.5 * u, 0, -8.5 * u);
-    ctx.quadraticCurveTo(8.5 * u, -8.5 * u, 9.2 * u, 0.8 * u);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+      ctx.strokeStyle = 'rgba(155, 194, 102, 0.55)';
+      ctx.lineWidth = 2.0 * u;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(-1 * u, -1.5 * u, 6.2 * u, Math.PI * 1.15, Math.PI * 1.72);
+      ctx.stroke();
+    } else if (isRancho) {
+      // Chapéu alto fofo branco de cozinheiro (toque)
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#736c64';
+      ctx.lineWidth = 1.6 * u;
+      ctx.beginPath();
+      ctx.moveTo(-8.6 * u, 1.5 * u);
+      ctx.bezierCurveTo(-14.0 * u, -4.5 * u, -10.0 * u, -12.2 * u, -3.5 * u, -10.8 * u);
+      ctx.bezierCurveTo(-1.5 * u, -14.8 * u, 4.5 * u, -14.5 * u, 5.6 * u, -10.5 * u);
+      ctx.bezierCurveTo(11.8 * u, -11.5 * u, 13.8 * u, -4.0 * u, 8.6 * u, 1.5 * u);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    ctx.strokeStyle = ribbonColor;
-    ctx.lineWidth = 2.8 * u;
-    ctx.beginPath();
-    ctx.moveTo(-8.8 * u, 0.2 * u);
-    ctx.quadraticCurveTo(0, 2.0 * u, 8.8 * u, 0.2 * u);
-    ctx.stroke();
+      // Faixa dobrada na base do chapéu de chef
+      ctx.fillStyle = '#ebe6de';
+      ctx.beginPath();
+      ctx.roundRect(-8.8 * u, -0.5 * u, 17.6 * u, 4.2 * u, 1.6 * u);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      const brimColor = isMiguel ? '#ebc163' : '#cfa052';
+      const crownColor = isMiguel ? '#f7d883' : '#e0b469';
+      const ribbonColor = isMiguel ? '#c92e24' : '#236e38';
+
+      ctx.fillStyle = brimColor;
+      ctx.strokeStyle = '#6b4411';
+      ctx.lineWidth = 1.6 * u;
+      ctx.beginPath();
+      ctx.ellipse(0, 1.5 * u, 15.8 * u, 4.6 * u, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = crownColor;
+      ctx.beginPath();
+      ctx.moveTo(-9.2 * u, 0.8 * u);
+      ctx.quadraticCurveTo(-8.5 * u, -8.5 * u, 0, -8.5 * u);
+      ctx.quadraticCurveTo(8.5 * u, -8.5 * u, 9.2 * u, 0.8 * u);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = ribbonColor;
+      ctx.lineWidth = 2.8 * u;
+      ctx.beginPath();
+      ctx.moveTo(-8.8 * u, 0.2 * u);
+      ctx.quadraticCurveTo(0, 2.0 * u, 8.8 * u, 0.2 * u);
+      ctx.stroke();
+    }
     ctx.restore();
 
     if (isSlowed) {
@@ -6207,6 +6961,7 @@
       }
     });
 
+    drawPlayerProjectiles();
     drawTornadoes();
     drawUfosAndBeams();
     drawParticlesAndFloatingTexts();
@@ -6232,6 +6987,7 @@
     perfTime += dt;
 
     updatePlayer(dt);
+    updatePlayerProjectiles(dt);
     updateRiverCreature(dt);
     updateBirds(dt);
     updateAlienAndSlime(dt);
@@ -6313,10 +7069,15 @@
     player.mountType = null;
     player.mountTimer = 0;
     player.mountStepPhase = 0;
+    player.gunBurstLeft = 0;
+    player.gunBurstTimer = 0;
+    player.weaponRecoil = 0;
+    player.specialVolleyTimer = 0;
     syncSpecialButtonUI();
 
     particles.length = 0;
     floatingTexts.length = 0;
+    playerProjectiles.length = 0;
     slimeBalls.length = 0;
     slimeBullets.length = 0;
     slimePuddles.length = 0;
@@ -6355,6 +7116,8 @@
     updateScoreUI(false, false);
 
     gameRunning = false;
+    playerProjectiles.length = 0;
+    player.gunBurstLeft = 0;
     resetJoystick();
     input.catchPointers.clear();
     input.specialPointers.clear();
@@ -6386,6 +7149,8 @@
 
   charMiguelBtn.addEventListener('click', () => selectCharacter('miguel', true));
   charJoseBtn.addEventListener('click', () => selectCharacter('jose', true));
+  charRangoBtn.addEventListener('click', () => selectCharacter('rango', true));
+  charRanchoBtn.addEventListener('click', () => selectCharacter('rancho', true));
 
   startBtn.addEventListener('pointerdown', () => {
     SoundFX.unlock();

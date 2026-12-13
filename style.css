@@ -370,8 +370,8 @@ button,
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 7px 8px 8px;
-  border-radius: 12px;
+  padding: 5px 6px 6px;
+  border-radius: 11px;
   border: 2.5px solid rgba(196, 140, 86, 0.45);
   background: linear-gradient(180deg, rgba(94, 54, 24, 0.72) 0%, rgba(62, 34, 14, 0.85) 100%);
   color: var(--cream-text);
@@ -740,6 +740,16 @@ button,
   box-shadow: 0 0 0 1.5px #cfa052;
 }
 
+.rank-char-dot.is-rango {
+  background: #6c8c3a;
+  box-shadow: 0 0 0 1.5px #2e3d19;
+}
+
+.rank-char-dot.is-rancho {
+  background: #ffffff;
+  box-shadow: 0 0 0 1.5px #d93829;
+}
+
 .rank-score {
   font-weight: 900;
   color: #9dff99;
@@ -1099,14 +1109,14 @@ button,
   pointer-events: none;
 }
 
-/* Botão do ESPECIAL (Correr Rápido do Sr Miguel / Pulinho Rápido do Sr José) */
+/* Botão do ESPECIAL posicionado na faixa inferior junto ao PEGAR (sem cobrir o rio!) */
 #specialBtn {
   pointer-events: auto;
   position: absolute;
-  right: calc(var(--safe-right) + 24px);
-  bottom: calc(var(--safe-bottom) + 146px);
-  width: 78px;
-  height: 78px;
+  right: calc(var(--safe-right) + 128px);
+  bottom: calc(var(--safe-bottom) + 22px);
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
   border: 3px solid rgba(255, 246, 190, 0.9);
   background: radial-gradient(
@@ -1299,34 +1309,34 @@ button,
     }
 
     #joystickZone {
-      width: 126px;
-      height: 126px;
-      left: calc(var(--safe-left) + 12px);
-      bottom: calc(var(--safe-bottom) + 18px);
+      width: 118px;
+      height: 118px;
+      left: calc(var(--safe-left) + 10px);
+      bottom: calc(var(--safe-bottom) + 12px);
     }
 
     .joystick-base {
-      width: 112px;
-      height: 112px;
+      width: 106px;
+      height: 106px;
     }
 
     #joystickKnob {
-      width: 48px;
-      height: 48px;
+      width: 46px;
+      height: 46px;
     }
 
     #catchBtn {
-      width: 98px;
-      height: 98px;
-      right: calc(var(--safe-right) + 14px);
-      bottom: calc(var(--safe-bottom) + 20px);
+      width: 94px;
+      height: 94px;
+      right: calc(var(--safe-right) + 10px);
+      bottom: calc(var(--safe-bottom) + 16px);
     }
 
     #specialBtn {
-      width: 72px;
-      height: 72px;
-      right: calc(var(--safe-right) + 20px);
-      bottom: calc(var(--safe-bottom) + 130px);
+      width: 66px;
+      height: 66px;
+      right: calc(var(--safe-right) + 112px);
+      bottom: calc(var(--safe-bottom) + 20px);
     }
 
     .catch-btn-inner {
@@ -1372,35 +1382,35 @@ button,
   }
 
   #joystickZone {
-    left: calc(var(--safe-left) + 22px);
-    bottom: calc(var(--safe-bottom) + 14px);
-    width: 126px;
-    height: 126px;
-  }
-
-  .joystick-base {
+    left: calc(var(--safe-left) + 18px);
+    bottom: calc(var(--safe-bottom) + 8px);
     width: 112px;
     height: 112px;
   }
 
-  #joystickKnob {
-    width: 48px;
-    height: 48px;
-  }
-
-  /* Em modo paisagem, o botão ESPECIAL fica ao lado esquerdo do botão PEGAR */
-  #catchBtn {
-    right: calc(var(--safe-right) + 22px);
-    bottom: calc(var(--safe-bottom) + 18px);
+  .joystick-base {
     width: 100px;
     height: 100px;
   }
 
+  #joystickKnob {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Em modo paisagem, o botão ESPECIAL fica ao lado esquerdo do botão PEGAR */
+  #catchBtn {
+    right: calc(var(--safe-right) + 18px);
+    bottom: calc(var(--safe-bottom) + 10px);
+    width: 90px;
+    height: 90px;
+  }
+
   #specialBtn {
-    right: calc(var(--safe-right) + 134px);
-    bottom: calc(var(--safe-bottom) + 18px);
-    width: 74px;
-    height: 74px;
+    right: calc(var(--safe-right) + 116px);
+    bottom: calc(var(--safe-bottom) + 12px);
+    width: 66px;
+    height: 66px;
   }
 
   .catch-btn-inner {
