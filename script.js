@@ -1404,6 +1404,116 @@
       lfo.stop(now + dur + 0.02);
     }
 
+    // Som de água/mergulho no rio
+    function playSplash() {
+      const c = getReadyContext();
+      if (!c || !noiseBuffer) return;
+      const now = c.currentTime + 0.005;
+      const dur = 0.28;
+
+      const noise = c.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const bp = c.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = 1.4;
+      bp.frequency.setValueAtTime(1100, now);
+      bp.frequency.exponentialRampToValueAtTime(340, now + dur);
+
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.32, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      noise.connect(bp);
+      bp.connect(gain);
+      gain.connect(masterGain);
+      noise.start(now);
+      noise.stop(now + dur + 0.02);
+    }
+
+    // Som poderoso ao montar no Jacaré (imune à gosma!)
+    function playMountJacare() {
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
+
+      const notes = [196, 247, 294, 392];
+      notes.forEach((f, idx) => {
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        const t0 = now + idx * 0.055;
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f, t0);
+
+        const lp = c.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 950;
+
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.linearRampToValueAtTime(0.22, t0 + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
+
+        osc.connect(lp);
+        lp.connect(gain);
+        gain.connect(masterGain);
+        osc.start(t0);
+        osc.stop(t0 + 0.18);
+      });
+    }
+
+    // Som alegre e veloz ao montar na Capivara!
+    function playMountCapivara() {
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
+
+      const notes = [330, 440, 554.37, 659.25];
+      notes.forEach((f, idx) => {
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        const t0 = now + idx * 0.05;
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, t0);
+
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.linearRampToValueAtTime(0.24, t0 + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(t0);
+        osc.stop(t0 + 0.2);
+      });
+    }
+
+    // Som de rajada de ventania / furacão do El Niño
+    function playWindGust() {
+      const c = getReadyContext();
+      if (!c || !noiseBuffer) return;
+      const now = c.currentTime + 0.005;
+      const dur = 0.95;
+
+      const noise = c.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const bp = c.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = 3.2;
+      bp.frequency.setValueAtTime(280, now);
+      bp.frequency.exponentialRampToValueAtTime(680, now + dur * 0.45);
+      bp.frequency.exponentialRampToValueAtTime(240, now + dur);
+
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.20, now + 0.25);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+      noise.connect(bp);
+      bp.connect(gain);
+      gain.connect(masterGain);
+      noise.start(now);
+      noise.stop(now + dur + 0.03);
+    }
+
     syncMuteUI();
 
     return {
@@ -1423,6 +1533,10 @@
       playMinigunSlimeShot,
       playParalyzeZap,
       playThunder,
+      playSplash,
+      playMountJacare,
+      playMountCapivara,
+      playWindGust,
       setRainIntensity,
       playUfoEnter,
       playUfoBeam,
@@ -1514,6 +1628,10 @@
     maxX: 288,
     minY: 36,
     maxY: 488,
+    landMaxY: 425,
+    riverTop: 430,
+    riverBottom: 492,
+    riverY: 461,
     width: 256,
     height: 452
   };
@@ -1814,7 +1932,138 @@
     });
 
     drawFarmCornerProps(groundCtx, fL, fT, fR, fB, u);
+    drawRiverBaseAndBridge(groundCtx, fL, fR, u);
     drawWoodenFences(groundCtx, fL, fT, fR, fB, u);
+  }
+
+  function drawRiverBaseAndBridge(g, fL, fR, u) {
+    const rTop = arena.riverTop;
+    const rBot = arena.riverBottom;
+    const rH = Math.max(24 * u, rBot - rTop);
+    const fW = fR - fL;
+
+    g.save();
+    // Margem arenosa/barrenta superior e inferior do rio
+    g.fillStyle = '#c29963';
+    g.beginPath();
+    g.moveTo(fL, rTop - 5 * u);
+    for (let x = fL; x <= fR; x += 28 * u) {
+      const wave = Math.sin(x * 0.03) * 3.5 * u;
+      g.lineTo(x, rTop - 4 * u + wave);
+    }
+    g.lineTo(fR, rBot + 4 * u);
+    g.lineTo(fL, rBot + 4 * u);
+    g.closePath();
+    g.fill();
+
+    // Água azul-turquesa viva do rio da roça
+    const waterGrad = g.createLinearGradient(0, rTop, 0, rBot);
+    waterGrad.addColorStop(0, '#3ab0db');
+    waterGrad.addColorStop(0.45, '#258fc2');
+    waterGrad.addColorStop(1, '#1c6f9c');
+
+    g.fillStyle = waterGrad;
+    g.beginPath();
+    g.moveTo(fL, rTop + 2 * u);
+    for (let x = fL; x <= fR; x += 26 * u) {
+      const wave = Math.sin(x * 0.03) * 3.2 * u;
+      g.lineTo(x, rTop + 2 * u + wave);
+    }
+    g.lineTo(fR, rBot);
+    g.lineTo(fL, rBot);
+    g.closePath();
+    g.fill();
+
+    // Brilho claro da espuma rasa nas margens
+    g.strokeStyle = 'rgba(210, 245, 255, 0.45)';
+    g.lineWidth = 2 * u;
+    g.beginPath();
+    g.moveTo(fL, rTop + 4 * u);
+    for (let x = fL; x <= fR; x += 26 * u) {
+      const wave = Math.sin(x * 0.03) * 3.2 * u;
+      g.lineTo(x, rTop + 4 * u + wave);
+    }
+    g.stroke();
+
+    // Vitórias-régias (lily pads) com florzinhas no rio
+    const lilySpots = [0.16, 0.34, 0.68, 0.84];
+    lilySpots.forEach((nx, idx) => {
+      const lx = fL + fW * nx;
+      const ly = rTop + rH * (idx % 2 === 0 ? 0.35 : 0.62);
+      const lr = (6.8 + (idx % 2) * 1.6) * u;
+      g.save();
+      g.translate(lx, ly);
+      g.fillStyle = '#2d8f3b';
+      g.strokeStyle = '#1b5c25';
+      g.lineWidth = 1 * u;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.arc(0, 0, lr, 0.35, TAU - 0.15);
+      g.closePath();
+      g.fill();
+      g.stroke();
+
+      if (idx === 1 || idx === 3) {
+        g.fillStyle = '#ff9ec4';
+        g.beginPath();
+        g.arc(-lr * 0.2, -lr * 0.1, 2.3 * u, 0, TAU);
+        g.fill();
+        g.fillStyle = '#ffe35c';
+        g.beginPath();
+        g.arc(-lr * 0.2, -lr * 0.1, 1.0 * u, 0, TAU);
+        g.fill();
+      }
+      g.restore();
+    });
+
+    // Taboas / juncos nas margens
+    const reedSpots = [0.09, 0.26, 0.74, 0.91];
+    reedSpots.forEach((nx) => {
+      const rx = fL + fW * nx;
+      const ry = rTop + 1 * u;
+      g.strokeStyle = '#2c691c';
+      g.lineWidth = 1.8 * u;
+      g.beginPath();
+      g.moveTo(rx, ry + 3 * u);
+      g.lineTo(rx - 4 * u, ry - 9 * u);
+      g.moveTo(rx + 3 * u, ry + 3 * u);
+      g.lineTo(rx + 4 * u, ry - 11 * u);
+      g.stroke();
+
+      g.fillStyle = '#633716';
+      g.beginPath();
+      g.ellipse(rx + 4 * u, ry - 9 * u, 2 * u, 4.2 * u, 0.1, 0, TAU);
+      g.fill();
+    });
+
+    // Pontezinha rústica de madeira no centro do rio para alcançar jacarés/capivaras
+    const bridgeW = 54 * u;
+    const bridgeX = fL + fW * 0.5 - bridgeW * 0.5;
+    g.fillStyle = 'rgba(12, 42, 62, 0.28)';
+    g.fillRect(bridgeX + 4 * u, rTop - 2 * u, bridgeW, rH + 4 * u);
+
+    const planks = 7;
+    const plankH = (rH + 8 * u) / planks;
+    for (let i = 0; i < planks; i++) {
+      const py = rTop - 4 * u + i * plankH;
+      g.fillStyle = i % 2 === 0 ? '#9c6230' : '#8c5527';
+      g.strokeStyle = '#47260d';
+      g.lineWidth = 1.2 * u;
+      g.beginPath();
+      g.roundRect(bridgeX, py, bridgeW, plankH - 1.5 * u, 2 * u);
+      g.fill();
+      g.stroke();
+    }
+
+    // Corrimãos laterais da pontezinha
+    g.fillStyle = '#6e3f1a';
+    g.strokeStyle = '#3d200a';
+    g.lineWidth = 1.4 * u;
+    g.fillRect(bridgeX - 3 * u, rTop - 5 * u, 4.5 * u, rH + 9 * u);
+    g.strokeRect(bridgeX - 3 * u, rTop - 5 * u, 4.5 * u, rH + 9 * u);
+    g.fillRect(bridgeX + bridgeW - 1.5 * u, rTop - 5 * u, 4.5 * u, rH + 9 * u);
+    g.strokeRect(bridgeX + bridgeW - 1.5 * u, rTop - 5 * u, 4.5 * u, rH + 9 * u);
+    g.restore();
   }
 
   function drawFarmCornerProps(g, fL, fT, fR, fB, u) {
@@ -1909,6 +2158,61 @@
 
       g.fillStyle = 'rgba(255, 255, 255, 0.45)';
       g.fillRect(-10 * u, -2.5 * u, 12 * u, 2 * u);
+      g.restore();
+    }
+
+    // Poço caipira de pedra e telhadinho no topo direito-centro para enriquecer o cenário
+    const wellX = fR - 78 * u;
+    const wellY = fT + 22 * u;
+    if (fR - fL > 260 * u) {
+      g.save();
+      g.translate(wellX, wellY);
+      g.fillStyle = 'rgba(18, 36, 8, 0.26)';
+      g.beginPath();
+      g.arc(2.5 * u, 4 * u, 14 * u, 0, TAU);
+      g.fill();
+
+      // Base de pedras do poço
+      g.fillStyle = '#8b8d94';
+      g.strokeStyle = '#47494f';
+      g.lineWidth = 1.6 * u;
+      g.beginPath();
+      g.arc(0, 0, 12.5 * u, 0, TAU);
+      g.fill();
+      g.stroke();
+
+      // Água escura no fundo do poço
+      g.fillStyle = '#205b7a';
+      g.beginPath();
+      g.arc(0, 0, 8.2 * u, 0, TAU);
+      g.fill();
+
+      // Telhadinho de madeira sobre o poço
+      g.fillStyle = '#8f5526';
+      g.strokeStyle = '#4a260c';
+      g.lineWidth = 1.4 * u;
+      g.beginPath();
+      g.roundRect(-14 * u, -9 * u, 28 * u, 8 * u, 2.5 * u);
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
+
+    // Moitas frondosas e canteiro de milho nos cantos superiores
+    const cornX = fL + 22 * u;
+    const cornY = fT + 58 * u;
+    for (let c = 0; c < 3; c++) {
+      const cy = cornY + c * 14 * u;
+      g.save();
+      g.translate(cornX, cy);
+      g.fillStyle = '#367d22';
+      g.beginPath();
+      g.arc(0, 0, 6.2 * u, 0, TAU);
+      g.fill();
+      g.fillStyle = '#ffd43b';
+      g.beginPath();
+      g.ellipse(2.5 * u, -1 * u, 3.4 * u, 2 * u, 0.3, 0, TAU);
+      g.fill();
       g.restore();
     }
 
@@ -2068,43 +2372,36 @@
     specialHopPhase: 0,
     specialHopOffset: 0,
     trailTimer: 0,
-    trailHistory: []
+    trailHistory: [],
+    // Montaria temporária pega no rio ('jacare' = imune à gosma | 'capivara' = muito rápido)
+    mountType: null,
+    mountTimer: 0,
+    mountStepPhase: 0
   };
 
-  const rooster = {
-    active: false,
-    x: 0,
-    y: 0,
-    vx: 0,
-    vy: 0,
-    angle: 0,
-    facingX: 1,
-    radius: 13,
-    state: 'wander',
-    stateTimer: 1.0,
-    wanderTargetAngle: 0,
-    runPhase: 0,
-    peckPhase: 0,
-    zigPhase: 0,
-    zigDir: 1
+  // Múltiplas galinhas/galos (limite de 3 no cenário) + múltiplos OVNIs
+  const MAX_BIRDS = 3;
+  const birds = [];
+  const ufos = [];
+
+  const birdDirector = {
+    minTargetBirds: 1,
+    multiBirdUnlocked: false,
+    timeSinceLastCatch: 0,
+    recentCatchTimes: []
   };
 
-  const ufo = {
+  // Criatura do rio: de vez em quando passa 1 Jacaré ou 1 Capivara
+  const riverCreature = {
     active: false,
-    phase: 'enter',
-    timer: 0,
-    duration: 0.65,
+    type: 'jacare', // 'jacare' | 'capivara'
+    spawnCooldown: 7.0,
+    dir: 1,
     x: 0,
     y: 0,
-    startX: 0,
-    startY: 0,
-    targetX: 0,
-    targetY: 0,
-    exitX: 0,
-    exitY: 0,
-    tilt: 0,
-    roosterDropProgress: 0,
-    nextRoosterAngle: 0
+    speed: 62,
+    swimPhase: 0,
+    radius: 20
   };
 
   // ET fixo na lateral jogando gosmas para provocar captura acidental
@@ -2144,8 +2441,12 @@
     intensity: 0,
     bannerTimer: 0,
     lightningAlpha: 0,
+    windForceX: 0,
+    gustSoundTimer: 0,
     drops: [],
-    ripples: []
+    ripples: [],
+    leaves: [],
+    tornadoes: []
   };
 
   const butterflies = [];
@@ -2211,8 +2512,15 @@
     arena.width = Math.max(80, arena.maxX - arena.minX);
     arena.height = Math.max(80, arena.maxY - arena.minY);
 
+    // Faixa do rio correndo na parte de baixo do mapa
+    const riverH = clamp(arena.height * 0.16, 44 * u, 74 * u);
+    arena.riverBottom = arena.fenceBottom - 6 * u;
+    arena.riverTop = arena.riverBottom - riverH;
+    arena.riverY = arena.riverTop + riverH * 0.52;
+    arena.landMaxY = Math.max(arena.minY + 60 * u, arena.riverTop - 12 * u);
+
     player.radius = 16.5 * u;
-    rooster.radius = 13 * u;
+    riverCreature.radius = 20 * u;
 
     renderGroundCache();
 
@@ -2223,23 +2531,38 @@
       player.x = clamp(remapX(player.x), arena.minX + player.radius, arena.maxX - player.radius);
       player.y = clamp(remapY(player.y), arena.minY + player.radius, arena.maxY - player.radius);
 
-      if (rooster.active) {
-        rooster.x = clamp(remapX(rooster.x), arena.minX + rooster.radius, arena.maxX - rooster.radius);
-        rooster.y = clamp(remapY(rooster.y), arena.minY + rooster.radius, arena.maxY - rooster.radius);
+      birds.forEach((b) => {
+        b.radius = 13 * u;
+        b.x = clamp(remapX(b.x), arena.minX + b.radius, arena.maxX - b.radius);
+        b.y = clamp(
+          remapY(b.y),
+          arena.minY + b.radius,
+          b.state === 'escape_water' ? arena.riverBottom - 8 * u : arena.landMaxY - b.radius
+        );
+      });
+
+      ufos.forEach((uItem) => {
+        const ufoSafePad = 42 * u;
+        uItem.targetX = clamp(remapX(uItem.targetX), arena.minX + ufoSafePad, arena.maxX - ufoSafePad);
+        uItem.targetY = clamp(remapY(uItem.targetY), arena.minY + ufoSafePad, arena.landMaxY - 24 * u);
+        if (uItem.phase === 'beam') {
+          uItem.x = uItem.targetX;
+          uItem.y = uItem.targetY;
+        } else {
+          uItem.x = clamp(uItem.x, -120 * u, newW + 120 * u);
+          uItem.y = clamp(uItem.y, -120 * u, newH + 120 * u);
+        }
+      });
+
+      if (riverCreature.active) {
+        riverCreature.y = arena.riverY;
+        riverCreature.x = clamp(riverCreature.x, -60 * u, newW + 60 * u);
       }
 
-      if (ufo.active) {
-        const ufoSafePad = 42 * u;
-        ufo.targetX = clamp(remapX(ufo.targetX), arena.minX + ufoSafePad, arena.maxX - ufoSafePad);
-        ufo.targetY = clamp(remapY(ufo.targetY), arena.minY + ufoSafePad, arena.maxY - ufoSafePad);
-        if (ufo.phase === 'beam') {
-          ufo.x = ufo.targetX;
-          ufo.y = ufo.targetY;
-        } else {
-          ufo.x = clamp(ufo.x, -120 * u, newW + 120 * u);
-          ufo.y = clamp(ufo.y, -120 * u, newH + 120 * u);
-        }
-      }
+      weather.tornadoes.forEach((tn) => {
+        tn.x = clamp(remapX(tn.x), arena.minX + 30 * u, arena.maxX - 30 * u);
+        tn.y = clamp(remapY(tn.y), arena.minY + 35 * u, arena.landMaxY - 20 * u);
+      });
 
       if (alien.active) {
         alien.y = clamp(remapY(alien.y), arena.minY + 42 * u, arena.maxY - 42 * u);
@@ -2824,32 +3147,54 @@
     syncSpecialButtonUI();
   }
 
-  function spawnInitialRooster() {
+  function countTotalBirds() {
+    let dropping = 0;
+    for (let i = 0; i < ufos.length; i++) {
+      if (ufos[i].phase !== 'exit') dropping++;
+    }
+    return birds.length + dropping;
+  }
+
+  function createBird(x, y, variant = 'galo') {
+    const u = viewport.unit;
+    const ang = randRange(-Math.PI, Math.PI);
+    return {
+      variant, // 'galo' | 'galinha'
+      x,
+      y,
+      vx: 0,
+      vy: 0,
+      angle: ang,
+      facingX: Math.cos(ang) >= 0 ? 1 : -1,
+      radius: 13 * u,
+      state: 'wander', // 'wander' | 'peck' | 'flee' | 'escape_water'
+      stateTimer: randRange(0.6, 1.4),
+      wanderTargetAngle: ang,
+      runPhase: randRange(0, TAU),
+      peckPhase: 0,
+      zigPhase: randRange(0, TAU),
+      zigDir: Math.random() < 0.5 ? -1 : 1,
+      escapeDir: Math.random() < 0.5 ? -1 : 1,
+      inWater: false
+    };
+  }
+
+  function spawnInitialBird() {
     const u = viewport.unit;
     const spot = findSafeFarmSpot(115 * u);
-    rooster.active = true;
-    rooster.x = spot.x;
-    rooster.y = spot.y;
-    rooster.vx = 0;
-    rooster.vy = 0;
-    rooster.angle = randRange(-Math.PI, Math.PI);
-    rooster.facingX = Math.cos(rooster.angle) >= 0 ? 1 : -1;
-    rooster.state = 'wander';
-    rooster.stateTimer = randRange(0.6, 1.4);
-    rooster.wanderTargetAngle = rooster.angle;
-    rooster.zigPhase = randRange(0, TAU);
-    rooster.zigDir = Math.random() < 0.5 ? -1 : 1;
+    birds.length = 0;
+    birds.push(createBird(spot.x, spot.y, 'galo'));
   }
 
   function findSafeFarmSpot(minPlayerDist) {
     const u = viewport.unit;
     const padX = Math.min(58 * u, arena.width * 0.26);
-    const padY = Math.min(58 * u, arena.height * 0.26);
+    const padY = Math.min(46 * u, arena.height * 0.22);
 
     const minX = arena.minX + padX;
     const maxX = arena.maxX - padX;
     const minY = arena.minY + padY;
-    const maxY = arena.maxY - padY;
+    const maxY = Math.max(minY + 30 * u, arena.landMaxY - 16 * u);
 
     let bestSpot = { x: (minX + maxX) * 0.5, y: (minY + maxY) * 0.5 };
     let bestDist = -1;
@@ -2868,6 +3213,44 @@
       }
     }
     return bestSpot;
+  }
+
+  function mountRiverCreature(type) {
+    const u = viewport.unit;
+    riverCreature.active = false;
+    player.grabActiveTimer = 0;
+
+    player.mountType = type;
+    player.mountTimer = type === 'jacare' ? 9.5 : 8.5;
+    player.slowTimer = 0;
+    player.stunTimer = 0;
+
+    SoundFX.playSplash();
+    spawnHopRing(player.x, player.y + 12 * u);
+
+    if (type === 'jacare') {
+      SoundFX.playMountJacare();
+      spawnFloatingText(player.x, player.y - 30 * u, 'JACARÉ! IMUNE À GOSMA!', '#7eff95', '#0d3d18');
+    } else {
+      SoundFX.playMountCapivara();
+      spawnFloatingText(player.x, player.y - 30 * u, 'CAPIVARA! SUPER VELOZ!', '#ffe278', '#4a2507');
+    }
+
+    // A partir da primeira montaria (jacaré ou capivara), libera +1 galinha (2 disponíveis ao mesmo tempo)
+    if (!birdDirector.multiBirdUnlocked) {
+      birdDirector.multiBirdUnlocked = true;
+      birdDirector.minTargetBirds = 2;
+      if (countTotalBirds() < 2) {
+        startUfoEvent('galinha');
+        spawnFloatingText(
+          arena.minX + arena.width * 0.5,
+          arena.minY + 52 * u,
+          '+1 GALINHA NA ROÇA!',
+          '#fff082',
+          '#472206'
+        );
+      }
+    }
   }
 
   function attemptCatch() {
@@ -2894,19 +3277,32 @@
     const reachX = player.x + Math.cos(player.angle) * reachCenterDist;
     const reachY = player.y + Math.sin(player.angle) * reachCenterDist;
 
-    // 1) Prioriza sempre capturar o galo se estiver no alcance
-    if (rooster.active) {
-      const reachRadius = 35 * u + rooster.radius + earlyBonus;
-      const distToReach = Math.hypot(rooster.x - reachX, rooster.y - reachY);
-      const distToBody = Math.hypot(rooster.x - player.x, rooster.y - player.y);
+    // 1) Verifica captura de qualquer galo ou galinha no alcance (inclusive fugindo na água)
+    for (let i = 0; i < birds.length; i++) {
+      const b = birds[i];
+      const reachRadius = 35 * u + b.radius + earlyBonus;
+      const distToReach = Math.hypot(b.x - reachX, b.y - reachY);
+      const distToBody = Math.hypot(b.x - player.x, b.y - player.y);
 
-      if (distToReach <= reachRadius || distToBody <= player.radius + rooster.radius + 14 * u + earlyBonus) {
-        onRoosterCaptured();
+      if (distToReach <= reachRadius || distToBody <= player.radius + b.radius + 14 * u + earlyBonus) {
+        onBirdCaptured(i);
         return;
       }
     }
 
-    // 2) Se o jogador sem querer (ou de propósito) pegar o ET fixo na lateral -> Surpresa "ETS ATACAR!"
+    // 2) Verifica captura do Jacaré ou Capivara passando no rio
+    if (riverCreature.active) {
+      const rcReachRadius = 36 * u + riverCreature.radius;
+      const distRcReach = Math.hypot(riverCreature.x - reachX, riverCreature.y - reachY);
+      const distRcBody = Math.hypot(riverCreature.x - player.x, riverCreature.y - player.y);
+
+      if (distRcReach <= rcReachRadius || distRcBody <= player.radius + riverCreature.radius + 14 * u) {
+        mountRiverCreature(riverCreature.type);
+        return;
+      }
+    }
+
+    // 3) Se o jogador sem querer (ou de propósito) pegar o ET fixo na lateral -> Surpresa "ETS ATACAR!"
     if (alien.active && alien.phase === 'fixed' && !alienAmbush.active) {
       const etReachRadius = 32 * u + alien.radius;
       const distEtReach = Math.hypot(alien.x - reachX, alien.y - reachY);
@@ -2918,17 +3314,27 @@
     }
   }
 
-  function onRoosterCaptured() {
+  function onBirdCaptured(birdIndex) {
     const u = viewport.unit;
-    const capX = rooster.x;
-    const capY = rooster.y;
+    const b = birds[birdIndex];
+    if (!b) return;
 
-    rooster.active = false;
+    const capX = b.x;
+    const capY = b.y;
+    const isHen = b.variant === 'galinha';
+
+    birds.splice(birdIndex, 1);
     player.grabActiveTimer = 0;
+
+    // Registra velocidade de captura do jogador (para acionar fuga pela água quando estiver muito rápido)
+    birdDirector.timeSinceLastCatch = 0;
+    birdDirector.recentCatchTimes.push(perfTime);
+    while (birdDirector.recentCatchTimes.length > 0 && perfTime - birdDirector.recentCatchTimes[0] > 9.0) {
+      birdDirector.recentCatchTimes.shift();
+    }
 
     score += 1;
 
-    // Verifica em tempo real se o jogador atual acabou de passar o recorde anterior
     let beatRecord = false;
     let overtookAnotherPlayer = false;
 
@@ -2950,7 +3356,7 @@
 
     SoundFX.playRoosterCaught();
     spawnCaptureFeathers(capX, capY);
-    spawnFloatingText(capX, capY - 14 * u, '+1 GALO PEGO!');
+    spawnFloatingText(capX, capY - 14 * u, isHen ? '+1 GALINHA PEGA!' : '+1 GALO PEGO!');
 
     if (overtookAnotherPlayer) {
       SoundFX.playNewRecordFanfare();
@@ -2963,7 +3369,11 @@
       );
     }
 
-    startUfoEvent();
+    // Sempre repõe via OVNI quando estiver abaixo da meta (1 no início, 2 após montar jacaré/capivara)
+    if (countTotalBirds() < birdDirector.minTargetBirds) {
+      const nextVariant = birds.some((item) => item.variant === 'galo') ? 'galinha' : 'galo';
+      startUfoEvent(nextVariant);
+    }
   }
 
   // ---- ET FIXO NA LATERAL E EMBOSCADA SURPRESA COM METRALHADORAS DE GOSMA ----
@@ -3045,6 +3455,14 @@
 
   function applyParalyzeAndSlowFromMinigun() {
     const u = viewport.unit;
+
+    // Montado no Jacaré = IMUNE à gosma verde!
+    if (player.mountType === 'jacare' && player.mountTimer > 0) {
+      spawnSlimeBurst(player.x, player.y, 5);
+      spawnFloatingText(player.x, player.y - 30 * u, 'IMUNE À GOSMA!', '#9effb8', '#0d4019');
+      return;
+    }
+
     // Se o Sr José estiver no alto do pulinho do Especial, esquiva do tiro
     if (
       selectedCharId === 'jose' &&
@@ -3069,6 +3487,13 @@
   }
 
   function applySlimeSlowToFarmer(duration = 2.4) {
+    // Montado no Jacaré = IMUNE à gosma verde!
+    if (player.mountType === 'jacare' && player.mountTimer > 0) {
+      spawnSlimeBurst(player.x, player.y, 6);
+      spawnFloatingText(player.x, player.y - 30 * viewport.unit, 'IMUNE À GOSMA!', '#9effb8', '#0d4019');
+      return;
+    }
+
     if (
       selectedCharId === 'jose' &&
       player.specialActiveTimer > 0 &&
@@ -3364,17 +3789,39 @@
     }
   }
 
-  // ---- SISTEMA DE CHUVA: "LÁ VEM O EL NIÑO!" ----
+  // ---- SISTEMA CLIMÁTICO: "LÁ VEM O EL NIÑO!" (CHUVA, VENTANIA E FURACÕES) ----
   function resetWeather() {
     weather.state = 'sunny';
     weather.timer = randRange(13, 18);
     weather.intensity = 0;
     weather.bannerTimer = 0;
     weather.lightningAlpha = 0;
+    weather.windForceX = 0;
+    weather.gustSoundTimer = 0;
     weather.drops.length = 0;
     weather.ripples.length = 0;
+    weather.leaves.length = 0;
+    weather.tornadoes.length = 0;
     elNinoBanner.classList.add('hidden');
     SoundFX.setRainIntensity(0);
+  }
+
+  function spawnElNinoTornadoes() {
+    const u = viewport.unit;
+    weather.tornadoes.length = 0;
+    const count = arena.width > 520 * u ? 2 : 1;
+    for (let i = 0; i < count; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      weather.tornadoes.push({
+        x: side === -1 ? arena.minX + 35 * u : arena.maxX - 35 * u,
+        y: randRange(arena.minY + 45 * u, arena.landMaxY - 30 * u),
+        vx: -side * randRange(42, 68) * u,
+        vy: randRange(-24, 24) * u,
+        spin: randRange(0, TAU),
+        scale: 0.1,
+        radius: 26 * u
+      });
+    }
   }
 
   function updateWeather(dt) {
@@ -3397,12 +3844,14 @@
 
     if (weather.state === 'sunny') {
       weather.intensity = Math.max(0, weather.intensity - dt * 0.5);
+      weather.windForceX = lerp(weather.windForceX, 0, 1 - Math.exp(-3 * dt));
       if (weather.timer <= 0) {
         weather.state = 'approaching';
         weather.timer = 2.2;
-        weather.bannerTimer = 4.2;
+        weather.bannerTimer = 4.6;
         elNinoBanner.classList.remove('hidden');
         SoundFX.playThunder();
+        SoundFX.playWindGust();
         spawnFloatingText(
           arena.minX + arena.width * 0.5,
           arena.minY + 46 * u,
@@ -3413,53 +3862,130 @@
       }
     } else if (weather.state === 'approaching') {
       weather.intensity = clamp(weather.intensity + dt * 0.45, 0, 1);
+      weather.windForceX = lerp(weather.windForceX, -42 * u, 1 - Math.exp(-2 * dt));
       if (weather.timer <= 0) {
         weather.state = 'raining';
-        weather.timer = randRange(12, 16);
+        weather.timer = randRange(13, 17);
         weather.lightningAlpha = 0.16;
+        weather.gustSoundTimer = 3.2;
+        spawnElNinoTornadoes();
       }
     } else if (weather.state === 'raining') {
       weather.intensity = clamp(weather.intensity + dt * 0.8, 0, 1);
+      // Rajadas fortes de ventania oscilantes
+      const targetWind = (-55 - Math.sin(perfTime * 2.1) * 28) * u;
+      weather.windForceX = lerp(weather.windForceX, targetWind, 1 - Math.exp(-3 * dt));
+
+      weather.gustSoundTimer -= dt;
+      if (weather.gustSoundTimer <= 0) {
+        weather.gustSoundTimer = randRange(3.5, 5.5);
+        SoundFX.playWindGust();
+      }
+
       if (Math.random() < dt * 0.14) {
         weather.lightningAlpha = 0.14;
         SoundFX.playThunder();
       }
       if (weather.timer <= 0) {
         weather.state = 'clearing';
-        weather.timer = 2.4;
+        weather.timer = 2.5;
       }
     } else if (weather.state === 'clearing') {
       weather.intensity = Math.max(0, weather.intensity - dt * 0.45);
+      weather.windForceX = lerp(weather.windForceX, 0, 1 - Math.exp(-3 * dt));
       if (weather.timer <= 0) {
         weather.state = 'sunny';
         weather.timer = randRange(18, 25);
         weather.intensity = 0;
+        weather.windForceX = 0;
+        weather.tornadoes.length = 0;
       }
     }
 
     SoundFX.setRainIntensity(weather.intensity);
 
+    // Atualiza furacões do El Niño vagando pelo pasto
+    for (let i = weather.tornadoes.length - 1; i >= 0; i--) {
+      const tn = weather.tornadoes[i];
+      tn.spin += dt * 11;
+      const targetScale = weather.state === 'raining' ? 1.0 : 0.0;
+      tn.scale = lerp(tn.scale, targetScale, 1 - Math.exp(-3.2 * dt));
+      tn.radius = 26 * u * tn.scale;
+
+      tn.x += tn.vx * dt;
+      tn.y += tn.vy * dt + Math.sin(perfTime * 2.4 + i * 2) * 18 * u * dt;
+
+      if (tn.x < arena.minX + 28 * u) {
+        tn.x = arena.minX + 28 * u;
+        tn.vx = Math.abs(tn.vx);
+      } else if (tn.x > arena.maxX - 28 * u) {
+        tn.x = arena.maxX - 28 * u;
+        tn.vx = -Math.abs(tn.vx);
+      }
+      if (tn.y < arena.minY + 34 * u) {
+        tn.y = arena.minY + 34 * u;
+        tn.vy = Math.abs(tn.vy);
+      } else if (tn.y > arena.landMaxY - 18 * u) {
+        tn.y = arena.landMaxY - 18 * u;
+        tn.vy = -Math.abs(tn.vy);
+      }
+
+      if (weather.state !== 'raining' && tn.scale < 0.06) {
+        weather.tornadoes.splice(i, 1);
+      }
+    }
+
     if (weather.intensity > 0.05) {
-      const targetDrops = Math.floor(85 * weather.intensity);
+      const targetDrops = Math.floor(92 * weather.intensity);
       while (weather.drops.length < targetDrops) {
         weather.drops.push({
-          x: randRange(-40, w + 80),
+          x: randRange(-40, w + 120),
           y: randRange(-h, h),
-          len: randRange(11, 20) * u,
-          speed: randRange(460, 620) * u
+          len: randRange(12, 22) * u,
+          speed: randRange(480, 650) * u
         });
       }
 
+      const windTilt = 0.36 * weather.intensity;
       for (let i = weather.drops.length - 1; i >= 0; i--) {
         const d = weather.drops[i];
-        d.x -= d.speed * 0.22 * dt;
+        d.x -= d.speed * windTilt * dt;
         d.y += d.speed * dt;
-        if (d.y > h + 20) {
+        if (d.y > h + 20 || d.x < -60) {
           if (weather.drops.length > targetDrops) {
             weather.drops.splice(i, 1);
           } else {
-            d.x = randRange(-20, w + 100);
+            d.x = randRange(0, w + 160);
             d.y = randRange(-60, -10);
+          }
+        }
+      }
+
+      // Folhas voando na ventania do El Niño
+      const targetLeaves = Math.floor(18 * weather.intensity);
+      while (weather.leaves.length < targetLeaves) {
+        weather.leaves.push({
+          x: randRange(w * 0.2, w + 80),
+          y: randRange(0, h),
+          vx: -randRange(140, 260) * u,
+          vy: randRange(25, 80) * u,
+          rot: randRange(0, TAU),
+          vRot: randRange(-10, 10),
+          size: randRange(3.2, 5.5) * u,
+          color: Math.random() > 0.4 ? '#52a832' : '#d6a43e'
+        });
+      }
+      for (let i = weather.leaves.length - 1; i >= 0; i--) {
+        const lf = weather.leaves[i];
+        lf.x += lf.vx * dt;
+        lf.y += (lf.vy + Math.sin(perfTime * 7 + i) * 35 * u) * dt;
+        lf.rot += lf.vRot * dt;
+        if (lf.x < -30 || lf.y > h + 30) {
+          if (weather.leaves.length > targetLeaves) {
+            weather.leaves.splice(i, 1);
+          } else {
+            lf.x = w + randRange(10, 80);
+            lf.y = randRange(-20, h * 0.85);
           }
         }
       }
@@ -3475,6 +4001,7 @@
       }
     } else {
       weather.drops.length = 0;
+      weather.leaves.length = 0;
     }
 
     for (let i = weather.ripples.length - 1; i >= 0; i--) {
@@ -3494,27 +4021,66 @@
       if (bf.x < arena.minX + 20) bf.angle = 0;
       if (bf.x > arena.maxX - 20) bf.angle = Math.PI;
       if (bf.y < arena.minY + 20) bf.angle = Math.PI * 0.5;
-      if (bf.y > arena.maxY - 20) bf.angle = -Math.PI * 0.5;
+      if (bf.y > arena.landMaxY - 20) bf.angle = -Math.PI * 0.5;
     });
   }
 
-  // ---- EVENTO DO OVNI ----
-  function startUfoEvent() {
+  // ---- RIO: JACARÉ E CAPIVARA PASSANDO PERIODICAMENTE ----
+  function updateRiverCreature(dt) {
+    const u = viewport.unit;
+
+    if (!riverCreature.active) {
+      // Só prepara o próximo animal do rio quando o jogador não estiver montado
+      if (player.mountTimer <= 0) {
+        riverCreature.spawnCooldown -= dt;
+        if (riverCreature.spawnCooldown <= 0) {
+          riverCreature.active = true;
+          riverCreature.type = Math.random() < 0.5 ? 'jacare' : 'capivara';
+          riverCreature.dir = Math.random() < 0.5 ? 1 : -1;
+          riverCreature.x = riverCreature.dir === 1 ? arena.fenceLeft - 38 * u : arena.fenceRight + 38 * u;
+          riverCreature.y = arena.riverY;
+          riverCreature.speed = (riverCreature.type === 'capivara' ? 68 : 54) * u;
+          riverCreature.swimPhase = 0;
+          riverCreature.radius = 20 * u;
+          riverCreature.spawnCooldown = randRange(10, 15);
+          SoundFX.playSplash();
+        }
+      }
+      return;
+    }
+
+    riverCreature.swimPhase += dt * 6.5;
+    riverCreature.x += riverCreature.dir * riverCreature.speed * dt;
+    riverCreature.y = arena.riverY + Math.sin(riverCreature.swimPhase * 0.7) * 3.5 * u;
+
+    // Saiu pelo outro lado do rio
+    if (
+      (riverCreature.dir === 1 && riverCreature.x > arena.fenceRight + 46 * u) ||
+      (riverCreature.dir === -1 && riverCreature.x < arena.fenceLeft - 46 * u)
+    ) {
+      riverCreature.active = false;
+    }
+  }
+
+  // ---- EVENTOS DE OVNI (SUPORTA MÚLTIPLOS OVNIS PARA ATÉ 3 GALINHAS) ----
+  function startUfoEvent(variant = 'galo') {
+    if (countTotalBirds() >= MAX_BIRDS) return;
+
     const u = viewport.unit;
     const w = viewport.width;
     const h = viewport.height;
 
-    const dropSpot = findSafeFarmSpot(140 * u);
+    const dropSpot = findSafeFarmSpot(135 * u);
     const side = Math.floor(Math.random() * 4);
     const margin = 95 * u;
     let sx = 0, sy = 0, ex = 0, ey = 0;
 
     if (side === 0) {
-      sx = -margin; sy = randRange(h * 0.15, h * 0.75);
-      ex = w + margin; ey = randRange(h * 0.15, h * 0.75);
+      sx = -margin; sy = randRange(h * 0.15, h * 0.65);
+      ex = w + margin; ey = randRange(h * 0.15, h * 0.65);
     } else if (side === 1) {
-      sx = w + margin; sy = randRange(h * 0.15, h * 0.75);
-      ex = -margin; ey = randRange(h * 0.15, h * 0.75);
+      sx = w + margin; sy = randRange(h * 0.15, h * 0.65);
+      ex = -margin; ey = randRange(h * 0.15, h * 0.65);
     } else if (side === 2) {
       sx = randRange(w * 0.2, w * 0.8); sy = -margin;
       ex = randRange(w * 0.2, w * 0.8); ey = h + margin;
@@ -3524,85 +4090,87 @@
       ey = randRange(h * 0.15, h * 0.55);
     }
 
-    ufo.active = true;
-    ufo.phase = 'enter';
-    ufo.timer = 0;
-    ufo.duration = 0.62;
-    ufo.startX = sx;
-    ufo.startY = sy;
-    ufo.x = sx;
-    ufo.y = sy;
-    ufo.targetX = dropSpot.x;
-    ufo.targetY = dropSpot.y;
-    ufo.exitX = ex;
-    ufo.exitY = ey;
-    ufo.tilt = 0;
-    ufo.roosterDropProgress = 0;
-    ufo.nextRoosterAngle = Math.atan2(player.y - dropSpot.y, player.x - dropSpot.x) + Math.PI;
+    ufos.push({
+      phase: 'enter',
+      timer: 0,
+      duration: 0.62,
+      x: sx,
+      y: sy,
+      startX: sx,
+      startY: sy,
+      targetX: dropSpot.x,
+      targetY: dropSpot.y,
+      exitX: ex,
+      exitY: ey,
+      tilt: 0,
+      roosterDropProgress: 0,
+      nextRoosterAngle: Math.atan2(player.y - dropSpot.y, player.x - dropSpot.x) + Math.PI,
+      variant
+    });
 
     SoundFX.playUfoEnter();
   }
 
-  function updateUfo(dt) {
-    if (!ufo.active) return;
+  function updateUfos(dt) {
+    for (let i = ufos.length - 1; i >= 0; i--) {
+      const uItem = ufos[i];
+      uItem.timer += dt;
+      const t = clamp(uItem.timer / uItem.duration, 0, 1);
 
-    ufo.timer += dt;
-    const t = clamp(ufo.timer / ufo.duration, 0, 1);
+      if (uItem.phase === 'enter') {
+        const ease = 1 - Math.pow(1 - t, 3);
+        const prevX = uItem.x;
+        uItem.x = lerp(uItem.startX, uItem.targetX, ease);
+        uItem.y = lerp(uItem.startY, uItem.targetY, ease);
+        const vx = (uItem.x - prevX) / Math.max(dt, 0.001);
+        uItem.tilt = clamp(vx * 0.00045, -0.24, 0.24);
 
-    if (ufo.phase === 'enter') {
-      const ease = 1 - Math.pow(1 - t, 3);
-      const prevX = ufo.x;
-      ufo.x = lerp(ufo.startX, ufo.targetX, ease);
-      ufo.y = lerp(ufo.startY, ufo.targetY, ease);
-      const vx = (ufo.x - prevX) / Math.max(dt, 0.001);
-      ufo.tilt = clamp(vx * 0.00045, -0.24, 0.24);
+        if (t >= 1) {
+          uItem.phase = 'beam';
+          uItem.timer = 0;
+          uItem.duration = 1.05;
+          uItem.x = uItem.targetX;
+          uItem.y = uItem.targetY;
+          uItem.tilt = 0;
+          SoundFX.playUfoBeam();
+        }
+      } else if (uItem.phase === 'beam') {
+        uItem.x = uItem.targetX;
+        uItem.y = uItem.targetY;
+        uItem.tilt = Math.sin(perfTime * 5) * 0.04;
+        uItem.roosterDropProgress = clamp((t - 0.08) / 0.84, 0, 1);
 
-      if (t >= 1) {
-        ufo.phase = 'beam';
-        ufo.timer = 0;
-        ufo.duration = 1.05;
-        ufo.x = ufo.targetX;
-        ufo.y = ufo.targetY;
-        ufo.tilt = 0;
-        SoundFX.playUfoBeam();
-      }
-    } else if (ufo.phase === 'beam') {
-      ufo.x = ufo.targetX;
-      ufo.y = ufo.targetY;
-      ufo.tilt = Math.sin(perfTime * 5) * 0.04;
-      ufo.roosterDropProgress = clamp((t - 0.08) / 0.84, 0, 1);
+        if (t >= 1) {
+          spawnUfoLandingBurst(uItem.targetX, uItem.targetY);
 
-      if (t >= 1) {
-        spawnUfoLandingBurst(ufo.targetX, ufo.targetY);
+          if (birds.length < MAX_BIRDS) {
+            const newBird = createBird(uItem.targetX, uItem.targetY, uItem.variant);
+            newBird.angle = uItem.nextRoosterAngle;
+            newBird.facingX = Math.cos(newBird.angle) >= 0 ? 1 : -1;
+            const launchSpd = (score < 3 ? 55 : 85) * viewport.unit;
+            newBird.vx = Math.cos(newBird.angle) * launchSpd;
+            newBird.vy = Math.sin(newBird.angle) * launchSpd;
+            newBird.state = score < 2 ? 'wander' : 'flee';
+            newBird.stateTimer = 0.8;
+            birds.push(newBird);
+          }
 
-        rooster.active = true;
-        rooster.x = ufo.targetX;
-        rooster.y = ufo.targetY;
-        rooster.angle = ufo.nextRoosterAngle;
-        rooster.facingX = Math.cos(rooster.angle) >= 0 ? 1 : -1;
-        const launchSpd = (score < 3 ? 55 : 85) * viewport.unit;
-        rooster.vx = Math.cos(rooster.angle) * launchSpd;
-        rooster.vy = Math.sin(rooster.angle) * launchSpd;
-        rooster.state = score < 2 ? 'wander' : 'flee';
-        rooster.stateTimer = 0.8;
-        rooster.zigPhase = randRange(0, TAU);
-        rooster.zigDir = Math.random() < 0.5 ? -1 : 1;
+          uItem.phase = 'exit';
+          uItem.timer = 0;
+          uItem.duration = 0.52;
+          SoundFX.playUfoExit();
+        }
+      } else if (uItem.phase === 'exit') {
+        const easeIn = t * t * (1.25 - 0.25 * t);
+        const prevX = uItem.x;
+        uItem.x = lerp(uItem.targetX, uItem.exitX, easeIn);
+        uItem.y = lerp(uItem.targetY, uItem.exitY, easeIn);
+        const vx = (uItem.x - prevX) / Math.max(dt, 0.001);
+        uItem.tilt = clamp(vx * 0.0005, -0.30, 0.30);
 
-        ufo.phase = 'exit';
-        ufo.timer = 0;
-        ufo.duration = 0.52;
-        SoundFX.playUfoExit();
-      }
-    } else if (ufo.phase === 'exit') {
-      const easeIn = t * t * (1.25 - 0.25 * t);
-      const prevX = ufo.x;
-      ufo.x = lerp(ufo.targetX, ufo.exitX, easeIn);
-      ufo.y = lerp(ufo.targetY, ufo.exitY, easeIn);
-      const vx = (ufo.x - prevX) / Math.max(dt, 0.001);
-      ufo.tilt = clamp(vx * 0.0005, -0.30, 0.30);
-
-      if (t >= 1) {
-        ufo.active = false;
+        if (t >= 1) {
+          ufos.splice(i, 1);
+        }
       }
     }
   }
@@ -3647,6 +4215,15 @@
     }
     if (player.stunGraceTimer > 0) {
       player.stunGraceTimer = Math.max(0, player.stunGraceTimer - dt);
+    }
+
+    // Temporizador da montaria (Jacaré ou Capivara)
+    if (player.mountTimer > 0) {
+      player.mountTimer = Math.max(0, player.mountTimer - dt);
+      if (player.mountTimer === 0) {
+        player.mountType = null;
+        spawnFootParticle(player.x, player.y + 12 * u, 6, 1.2);
+      }
     }
 
     if (player.slowTimer > 0) {
@@ -3705,15 +4282,40 @@
 
     const isSpecialActive = player.specialActiveTimer > 0;
     const specialBoost = isSpecialActive ? 1.78 : 1.0;
+    const mountBoost =
+      player.mountType === 'capivara' && player.mountTimer > 0
+        ? 1.56
+        : player.mountType === 'jacare' && player.mountTimer > 0
+          ? 1.15
+          : 1.0;
     const slowFactor = player.slowTimer > 0 ? 0.52 : 1.0;
-    const baseSpeed = 238 * u * slowFactor * specialBoost;
+    const baseSpeed = 238 * u * slowFactor * Math.max(specialBoost, mountBoost * (isSpecialActive ? 1.2 : 1.0));
 
     if (player.lungeSpeed > 0) {
       player.lungeSpeed = Math.max(0, player.lungeSpeed - 980 * u * dt);
     }
 
-    const targetVx = moveX * baseSpeed + Math.cos(player.angle) * player.lungeSpeed;
-    const targetVy = moveY * baseSpeed + Math.sin(player.angle) * player.lungeSpeed;
+    // Empurrão suave da ventania e dos furacões do El Niño (Jacaré pesado resiste melhor!)
+    const windResist = player.mountType === 'jacare' && player.mountTimer > 0 ? 0.35 : 1.0;
+    let envPushX = weather.windForceX * 0.42 * windResist;
+    let envPushY = 0;
+
+    weather.tornadoes.forEach((tn) => {
+      if (tn.scale < 0.2) return;
+      const dx = player.x - tn.x;
+      const dy = player.y - tn.y;
+      const dist = Math.hypot(dx, dy);
+      const pullRadius = tn.radius * 2.1;
+      if (dist > 1 && dist < pullRadius) {
+        const strength = (1 - dist / pullRadius) * 165 * u * windResist;
+        // Força giratória tangencial + leve repulsão para ser divertido sem travar o jogador
+        envPushX += (-dy / dist + (dx / dist) * 0.4) * strength;
+        envPushY += (dx / dist + (dy / dist) * 0.4) * strength;
+      }
+    });
+
+    const targetVx = moveX * baseSpeed + Math.cos(player.angle) * player.lungeSpeed + envPushX;
+    const targetVy = moveY * baseSpeed + Math.sin(player.angle) * player.lungeSpeed + envPushY;
 
     const traction = weather.intensity > 0.4 ? 13 : 18;
     const accelFactor = 1 - Math.exp(-traction * dt);
@@ -3724,7 +4326,12 @@
     player.y += player.vy * dt;
 
     player.x = clamp(player.x, arena.minX + player.radius, arena.maxX - player.radius);
-    player.y = clamp(player.y, arena.minY + player.radius, arena.maxY - player.radius);
+    player.y = clamp(player.y, arena.minY + player.radius, arena.riverBottom - 10 * u);
+
+    if (player.mountType && player.mountTimer > 0) {
+      const mSpd = Math.hypot(player.vx, player.vy);
+      player.mountStepPhase += (mSpd > 15 * u ? mSpd / (22 * u) : 1.5) * dt * 2.4;
+    }
 
     // Animação específica de cada Especial enquanto ativo
     if (isSpecialActive) {
@@ -3805,14 +4412,36 @@
     }
   }
 
-  // ---- IA DO GALO COM INÍCIO BEM FÁCIL E PROGRESSÃO GRADUAL ----
-  function updateRooster(dt) {
-    if (!rooster.active) return;
-
+  // ---- IA DAS GALINHAS/GALOS (ATÉ 3 NO CENÁRIO, TEMPO DEMORADO E FUGA PELA ÁGUA) ----
+  function updateBirds(dt) {
     const u = viewport.unit;
-    const dxFromPlayer = rooster.x - player.x;
-    const dyFromPlayer = rooster.y - player.y;
-    const distToPlayer = Math.hypot(dxFromPlayer, dyFromPlayer);
+
+    // 1) Se ficar demorando para pegar galinha, aparece +1 (limite de 3 no cenário)
+    birdDirector.timeSinceLastCatch += dt;
+    if (birdDirector.timeSinceLastCatch >= 14.0 && countTotalBirds() < MAX_BIRDS) {
+      birdDirector.timeSinceLastCatch = 0;
+      startUfoEvent('galinha');
+      spawnFloatingText(
+        arena.minX + arena.width * 0.5,
+        arena.minY + 52 * u,
+        '+1 GALINHA NA ROÇA!',
+        '#ffe875',
+        '#4a2408'
+      );
+    }
+
+    // Garante sempre a quantidade mínima ativa (1 no início, 2 após montar jacaré/capivara)
+    if (countTotalBirds() < birdDirector.minTargetBirds) {
+      const nextVar = birds.some((b) => b.variant === 'galo') ? 'galinha' : 'galo';
+      startUfoEvent(nextVar);
+    }
+
+    // Verifica se o jogador está pegando galinhas muito rápido (para permitir fuga pela água!)
+    while (birdDirector.recentCatchTimes.length > 0 && perfTime - birdDirector.recentCatchTimes[0] > 9.0) {
+      birdDirector.recentCatchTimes.shift();
+    }
+    const isPlayerFastStreak = birdDirector.recentCatchTimes.length >= 2;
+    let someoneEscapingWater = birds.some((b) => b.state === 'escape_water');
 
     let fleeSpeed;
     let alertRadius;
@@ -3845,138 +4474,230 @@
     const calmRadius = alertRadius + 46 * u;
     const wanderSpeed = (score < 2 ? 46 : 58) * u;
 
-    if (distToPlayer < alertRadius) {
-      rooster.state = 'flee';
-    } else if (rooster.state === 'flee' && distToPlayer > calmRadius) {
-      rooster.state = 'wander';
-      rooster.stateTimer = randRange(0.9, 1.8);
-      rooster.wanderTargetAngle = rooster.angle;
-    }
+    for (let bi = birds.length - 1; bi >= 0; bi--) {
+      const b = birds[bi];
+      const dxFromPlayer = b.x - player.x;
+      const dyFromPlayer = b.y - player.y;
+      const distToPlayer = Math.hypot(dxFromPlayer, dyFromPlayer);
 
-    let desiredSpeed = 0;
-    let desiredAngle = rooster.angle;
-
-    if (rooster.state === 'flee') {
-      desiredSpeed = fleeSpeed;
-      rooster.zigPhase += dt * (5.5 + Math.min(score, 18) * 0.22);
-
-      const zigOffset = Math.sin(rooster.zigPhase) * zigStrength * rooster.zigDir;
-      const lookahead = 64 * u;
-      const wallMargin = 54 * u;
-
-      let bestScore = -Infinity;
-      let bestAngle = rooster.angle;
-      const baseAwayAngle = Math.atan2(dyFromPlayer, dxFromPlayer) + zigOffset;
-
-      for (let i = 0; i < 16; i++) {
-        const candAngle = (i / 16) * TAU;
-        const lx = rooster.x + Math.cos(candAngle) * lookahead;
-        const ly = rooster.y + Math.sin(candAngle) * lookahead;
-
-        let wallPenalty = 0;
-        const dLeft = lx - arena.minX;
-        const dRight = arena.maxX - lx;
-        const dTop = ly - arena.minY;
-        const dBottom = arena.maxY - ly;
-
-        if (dLeft < wallMargin) wallPenalty += Math.pow((wallMargin - dLeft) / wallMargin, 2) * 230 * u;
-        if (dRight < wallMargin) wallPenalty += Math.pow((wallMargin - dRight) / wallMargin, 2) * 230 * u;
-        if (dTop < wallMargin) wallPenalty += Math.pow((wallMargin - dTop) / wallMargin, 2) * 230 * u;
-        if (dBottom < wallMargin) wallPenalty += Math.pow((wallMargin - dBottom) / wallMargin, 2) * 230 * u;
-
-        const futurePlayerDist = Math.hypot(lx - player.x, ly - player.y);
-        const zigBonus = Math.cos(candAngle - baseAwayAngle) * 44 * u;
-        const momentumBonus = Math.cos(candAngle - rooster.angle) * 34 * u;
-
-        const totalScore = futurePlayerDist + zigBonus + momentumBonus - wallPenalty;
-        if (totalScore > bestScore) {
-          bestScore = totalScore;
-          bestAngle = candAngle;
-        }
-      }
-
-      desiredAngle = bestAngle;
-    } else {
-      rooster.stateTimer -= dt;
-      if (rooster.stateTimer <= 0) {
-        if (rooster.state === 'wander') {
-          rooster.state = 'peck';
-          rooster.stateTimer = randRange(0.65, 1.5);
-          rooster.peckPhase = 0;
+      // Fuga especial pela água quando o jogador está indo muito rápido!
+      if (b.state === 'escape_water') {
+        const swimTargetY = arena.riverY;
+        if (b.y < arena.riverTop + 6 * u) {
+          // Corre direto para pular no rio
+          const toWaterAng = Math.atan2(swimTargetY - b.y, b.escapeDir * 45 * u);
+          b.angle = lerpAngle(b.angle, toWaterAng, 1 - Math.exp(-12 * dt));
+          b.vx = Math.cos(b.angle) * (fleeSpeed * 1.05);
+          b.vy = Math.sin(b.angle) * (fleeSpeed * 1.05);
         } else {
-          rooster.state = 'wander';
-          rooster.stateTimer = randRange(1.0, 2.2);
-          const centerAngle = Math.atan2(
-            arena.minY + arena.height * 0.5 - rooster.y,
-            arena.minX + arena.width * 0.5 - rooster.x
-          );
-          const nearFence =
-            rooster.x - arena.minX < 55 * u ||
-            arena.maxX - rooster.x < 55 * u ||
-            rooster.y - arena.minY < 55 * u ||
-            arena.maxY - rooster.y < 55 * u;
-
-          rooster.wanderTargetAngle = nearFence
-            ? centerAngle + randRange(-0.8, 0.8)
-            : randRange(-Math.PI, Math.PI);
+          // Já caiu na água -> nada rápido pela correnteza para fugir!
+          if (!b.inWater) {
+            b.inWater = true;
+            SoundFX.playSplash();
+            spawnHopRing(b.x, b.y + 6 * u);
+          }
+          const swimSpeed = (128 + Math.min(score, 12) * 3) * u;
+          b.vx = lerp(b.vx, b.escapeDir * swimSpeed, 1 - Math.exp(-8 * dt));
+          b.vy = lerp(b.vy, (swimTargetY - b.y) * 4, 1 - Math.exp(-8 * dt));
+          b.angle = Math.atan2(b.vy, b.vx);
+          if (Math.random() < dt * 10) {
+            particles.push({
+              type: 'ring',
+              x: b.x,
+              y: b.y + 5 * u,
+              radius: 4 * u,
+              maxRadius: 15 * u,
+              life: 0,
+              maxLife: 0.35,
+              color: '#ccf2ff'
+            });
+          }
         }
+
+        b.facingX = b.vx >= 0 ? 1 : -1;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.runPhase += dt * 16;
+
+        // Conseguiu fugir pela lateral do rio!
+        if (b.x < arena.fenceLeft - 16 * u || b.x > arena.fenceRight + 16 * u) {
+          spawnFloatingText(
+            clamp(b.x, arena.minX + 60 * u, arena.maxX - 60 * u),
+            arena.riverTop - 10 * u,
+            'FUGIU PELA ÁGUA!',
+            '#9ee8ff',
+            '#0d334a'
+          );
+          birds.splice(bi, 1);
+          continue;
+        }
+        continue;
       }
 
-      if (rooster.state === 'wander') {
-        desiredSpeed = wanderSpeed;
-        desiredAngle = rooster.wanderTargetAngle;
+      // Se o jogador estiver pegando galinhas muito rápido, uma galinha assustada pode tentar fugir pelo rio!
+      if (
+        isPlayerFastStreak &&
+        !someoneEscapingWater &&
+        distToPlayer < alertRadius * 0.92 &&
+        b.y > arena.minY + arena.height * 0.42 &&
+        Math.random() < dt * 0.95
+      ) {
+        b.state = 'escape_water';
+        b.escapeDir = b.x < arena.minX + arena.width * 0.5 ? -1 : 1;
+        b.inWater = false;
+        someoneEscapingWater = true;
+        spawnFloatingText(b.x, b.y - 18 * u, 'FUGINDO PELO RIO!', '#9ee8ff', '#0d334a');
+        continue;
+      }
 
-        const margin = 42 * u;
-        if (
-          rooster.x < arena.minX + margin ||
-          rooster.x > arena.maxX - margin ||
-          rooster.y < arena.minY + margin ||
-          rooster.y > arena.maxY - margin
-        ) {
-          rooster.wanderTargetAngle = Math.atan2(
-            arena.minY + arena.height * 0.5 - rooster.y,
-            arena.minX + arena.width * 0.5 - rooster.x
-          );
-          desiredAngle = rooster.wanderTargetAngle;
+      if (distToPlayer < alertRadius) {
+        b.state = 'flee';
+      } else if (b.state === 'flee' && distToPlayer > calmRadius) {
+        b.state = 'wander';
+        b.stateTimer = randRange(0.9, 1.8);
+        b.wanderTargetAngle = b.angle;
+      }
+
+      let desiredSpeed = 0;
+      let desiredAngle = b.angle;
+
+      if (b.state === 'flee') {
+        desiredSpeed = fleeSpeed;
+        b.zigPhase += dt * (5.5 + Math.min(score, 18) * 0.22);
+
+        const zigOffset = Math.sin(b.zigPhase) * zigStrength * b.zigDir;
+        const lookahead = 64 * u;
+        const wallMargin = 54 * u;
+
+        let bestScore = -Infinity;
+        let bestAngle = b.angle;
+        const baseAwayAngle = Math.atan2(dyFromPlayer, dxFromPlayer) + zigOffset;
+
+        for (let i = 0; i < 16; i++) {
+          const candAngle = (i / 16) * TAU;
+          const lx = b.x + Math.cos(candAngle) * lookahead;
+          const ly = b.y + Math.sin(candAngle) * lookahead;
+
+          let wallPenalty = 0;
+          const dLeft = lx - arena.minX;
+          const dRight = arena.maxX - lx;
+          const dTop = ly - arena.minY;
+          const dBottom = arena.landMaxY - ly;
+
+          if (dLeft < wallMargin) wallPenalty += Math.pow((wallMargin - dLeft) / wallMargin, 2) * 230 * u;
+          if (dRight < wallMargin) wallPenalty += Math.pow((wallMargin - dRight) / wallMargin, 2) * 230 * u;
+          if (dTop < wallMargin) wallPenalty += Math.pow((wallMargin - dTop) / wallMargin, 2) * 230 * u;
+          if (dBottom < wallMargin) wallPenalty += Math.pow((wallMargin - dBottom) / wallMargin, 2) * 230 * u;
+
+          const futurePlayerDist = Math.hypot(lx - player.x, ly - player.y);
+          const zigBonus = Math.cos(candAngle - baseAwayAngle) * 44 * u;
+          const momentumBonus = Math.cos(candAngle - b.angle) * 34 * u;
+
+          const totalScore = futurePlayerDist + zigBonus + momentumBonus - wallPenalty;
+          if (totalScore > bestScore) {
+            bestScore = totalScore;
+            bestAngle = candAngle;
+          }
         }
+
+        desiredAngle = bestAngle;
       } else {
-        desiredSpeed = 0;
-        const prevPeck = Math.floor(rooster.peckPhase / Math.PI);
-        rooster.peckPhase += dt * 18;
-        const currPeck = Math.floor(rooster.peckPhase / Math.PI);
-        if (currPeck !== prevPeck && Math.random() < 0.45) {
-          spawnFootParticle(rooster.x + rooster.facingX * 11 * u, rooster.y + 8 * u, 1, 0.45);
+        b.stateTimer -= dt;
+        if (b.stateTimer <= 0) {
+          if (b.state === 'wander') {
+            b.state = 'peck';
+            b.stateTimer = randRange(0.65, 1.5);
+            b.peckPhase = 0;
+          } else {
+            b.state = 'wander';
+            b.stateTimer = randRange(1.0, 2.2);
+            const centerAngle = Math.atan2(
+              arena.minY + (arena.landMaxY - arena.minY) * 0.5 - b.y,
+              arena.minX + arena.width * 0.5 - b.x
+            );
+            const nearFence =
+              b.x - arena.minX < 55 * u ||
+              arena.maxX - b.x < 55 * u ||
+              b.y - arena.minY < 55 * u ||
+              arena.landMaxY - b.y < 45 * u;
+
+            b.wanderTargetAngle = nearFence
+              ? centerAngle + randRange(-0.8, 0.8)
+              : randRange(-Math.PI, Math.PI);
+          }
+        }
+
+        if (b.state === 'wander') {
+          desiredSpeed = wanderSpeed;
+          desiredAngle = b.wanderTargetAngle;
+
+          const margin = 42 * u;
+          if (
+            b.x < arena.minX + margin ||
+            b.x > arena.maxX - margin ||
+            b.y < arena.minY + margin ||
+            b.y > arena.landMaxY - 30 * u
+          ) {
+            b.wanderTargetAngle = Math.atan2(
+              arena.minY + (arena.landMaxY - arena.minY) * 0.5 - b.y,
+              arena.minX + arena.width * 0.5 - b.x
+            );
+            desiredAngle = b.wanderTargetAngle;
+          }
+        } else {
+          desiredSpeed = 0;
+          const prevPeck = Math.floor(b.peckPhase / Math.PI);
+          b.peckPhase += dt * 18;
+          const currPeck = Math.floor(b.peckPhase / Math.PI);
+          if (currPeck !== prevPeck && Math.random() < 0.45) {
+            spawnFootParticle(b.x + b.facingX * 11 * u, b.y + 8 * u, 1, 0.45);
+          }
         }
       }
-    }
 
-    const turnSpeed = rooster.state === 'flee' ? turnAgility : 5.5;
-    if (desiredSpeed > 0) {
-      rooster.angle = lerpAngle(rooster.angle, desiredAngle, 1 - Math.exp(-turnSpeed * dt));
-    }
+      const turnSpeed = b.state === 'flee' ? turnAgility : 5.5;
+      if (desiredSpeed > 0) {
+        b.angle = lerpAngle(b.angle, desiredAngle, 1 - Math.exp(-turnSpeed * dt));
+      }
 
-    const targetVx = Math.cos(rooster.angle) * desiredSpeed;
-    const targetVy = Math.sin(rooster.angle) * desiredSpeed;
-    const accel = 1 - Math.exp(-13 * dt);
+      // Leve empurrão do vento e furacões nas galinhas durante o El Niño
+      let birdPushX = weather.windForceX * 0.25;
+      let birdPushY = 0;
+      weather.tornadoes.forEach((tn) => {
+        if (tn.scale < 0.2) return;
+        const dx = b.x - tn.x;
+        const dy = b.y - tn.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1 && dist < tn.radius * 2.0) {
+          const str = (1 - dist / (tn.radius * 2.0)) * 130 * u;
+          birdPushX += (-dy / dist) * str;
+          birdPushY += (dx / dist) * str;
+        }
+      });
 
-    rooster.vx = lerp(rooster.vx, targetVx, accel);
-    rooster.vy = lerp(rooster.vy, targetVy, accel);
+      const targetVx = Math.cos(b.angle) * desiredSpeed + birdPushX;
+      const targetVy = Math.sin(b.angle) * desiredSpeed + birdPushY;
+      const accel = 1 - Math.exp(-13 * dt);
 
-    if (Math.abs(rooster.vx) > 8 * u) {
-      rooster.facingX = rooster.vx >= 0 ? 1 : -1;
-    }
+      b.vx = lerp(b.vx, targetVx, accel);
+      b.vy = lerp(b.vy, targetVy, accel);
 
-    rooster.x += rooster.vx * dt;
-    rooster.y += rooster.vy * dt;
+      if (Math.abs(b.vx) > 8 * u) {
+        b.facingX = b.vx >= 0 ? 1 : -1;
+      }
 
-    rooster.x = clamp(rooster.x, arena.minX + rooster.radius, arena.maxX - rooster.radius);
-    rooster.y = clamp(rooster.y, arena.minY + rooster.radius, arena.maxY - rooster.radius);
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
 
-    const actualSpeed = Math.hypot(rooster.vx, rooster.vy);
-    if (actualSpeed > 10 * u) {
-      rooster.runPhase += (actualSpeed / (16 * u)) * dt * 2.1;
-      if (rooster.state === 'flee' && Math.random() < dt * 10) {
-        spawnFootParticle(rooster.x - rooster.facingX * 7 * u, rooster.y + 9 * u, 1, 0.5);
+      b.x = clamp(b.x, arena.minX + b.radius, arena.maxX - b.radius);
+      b.y = clamp(b.y, arena.minY + b.radius, arena.landMaxY - b.radius);
+
+      const actualSpeed = Math.hypot(b.vx, b.vy);
+      if (actualSpeed > 10 * u) {
+        b.runPhase += (actualSpeed / (16 * u)) * dt * 2.1;
+        if (b.state === 'flee' && Math.random() < dt * 10) {
+          spawnFootParticle(b.x - b.facingX * 7 * u, b.y + 9 * u, 1, 0.5);
+        }
       }
     }
   }
@@ -4020,36 +4741,47 @@
   /* ------------------------------------------------------------------------
      10. RENDERIZAÇÃO 2D EM VISÃO 3/4 (PERSONAGENS, ESPECIAIS, GALO, ET, CHUVA)
      ------------------------------------------------------------------------ */
-  function drawRooster34(x, y, facingX, runPhase, isFleeing, peckPhase, isPecking, scaleMultiplier = 1) {
+  function drawRooster34(x, y, facingX, runPhase, isFleeing, peckPhase, isPecking, scaleMultiplier = 1, variant = 'galo', inWater = false) {
     const u = viewport.unit * scaleMultiplier;
-    const bounce = isFleeing ? Math.abs(Math.sin(runPhase)) * 3.2 * u : Math.abs(Math.sin(runPhase * 0.7)) * 1.2 * u;
+    const isHen = variant === 'galinha';
+    const bounce = inWater
+      ? Math.sin(runPhase * 0.7) * 1.8 * u
+      : (isFleeing ? Math.abs(Math.sin(runPhase)) * 3.2 * u : Math.abs(Math.sin(runPhase * 0.7)) * 1.2 * u);
 
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(facingX, 1);
 
-    const legSwing = Math.sin(runPhase * 1.3) * (isFleeing ? 6.5 * u : 2.5 * u);
-    ctx.strokeStyle = '#e08b19';
-    ctx.lineWidth = 2.2 * u;
-    ctx.lineCap = 'round';
+    // Se estiver nadando no rio fugindo, desenha ondinhas d'água ao redor do corpo em vez de pernas no chão
+    if (!inWater) {
+      const legSwing = Math.sin(runPhase * 1.3) * (isFleeing ? 6.5 * u : 2.5 * u);
+      ctx.strokeStyle = '#e08b19';
+      ctx.lineWidth = 2.2 * u;
+      ctx.lineCap = 'round';
 
-    ctx.beginPath();
-    ctx.moveTo(-2 * u, 4 * u - bounce * 0.4);
-    ctx.lineTo(-3 * u - legSwing, 11.5 * u);
-    ctx.lineTo(-0.5 * u - legSwing, 11.5 * u);
-    ctx.moveTo(2.5 * u, 4 * u - bounce * 0.4);
-    ctx.lineTo(2.5 * u + legSwing, 11.5 * u);
-    ctx.lineTo(5.5 * u + legSwing, 11.5 * u);
-    ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-2 * u, 4 * u - bounce * 0.4);
+      ctx.lineTo(-3 * u - legSwing, 11.5 * u);
+      ctx.lineTo(-0.5 * u - legSwing, 11.5 * u);
+      ctx.moveTo(2.5 * u, 4 * u - bounce * 0.4);
+      ctx.lineTo(2.5 * u + legSwing, 11.5 * u);
+      ctx.lineTo(5.5 * u + legSwing, 11.5 * u);
+      ctx.stroke();
+    }
 
     ctx.translate(0, -bounce);
 
     const tailWag = Math.sin(runPhase * 1.1) * 0.14;
-    const plumes = [
-      { col: '#186b51', ang: -0.35 + tailWag, rx: 11 * u, ry: 4 * u, ox: -11 * u, oy: -6 * u },
-      { col: '#e89820', ang: -0.10 + tailWag, rx: 12 * u, ry: 4 * u, ox: -12 * u, oy: -3 * u },
-      { col: '#c93328', ang: 0.18 + tailWag, rx: 10.5 * u, ry: 3.6 * u, ox: -11 * u, oy: 0 * u }
-    ];
+    const plumes = isHen
+      ? [
+          { col: '#d99343', ang: -0.25 + tailWag, rx: 8.5 * u, ry: 3.4 * u, ox: -10 * u, oy: -4 * u },
+          { col: '#b56c26', ang: 0.05 + tailWag, rx: 9.0 * u, ry: 3.5 * u, ox: -10.5 * u, oy: -1 * u }
+        ]
+      : [
+          { col: '#186b51', ang: -0.35 + tailWag, rx: 11 * u, ry: 4 * u, ox: -11 * u, oy: -6 * u },
+          { col: '#e89820', ang: -0.10 + tailWag, rx: 12 * u, ry: 4 * u, ox: -12 * u, oy: -3 * u },
+          { col: '#c93328', ang: 0.18 + tailWag, rx: 10.5 * u, ry: 3.6 * u, ox: -11 * u, oy: 0 * u }
+        ];
     plumes.forEach((pl) => {
       ctx.save();
       ctx.translate(pl.ox, pl.oy);
@@ -4064,7 +4796,7 @@
       ctx.restore();
     });
 
-    ctx.fillStyle = '#fff6e5';
+    ctx.fillStyle = isHen ? '#f7d89c' : '#fff6e5';
     ctx.strokeStyle = '#572d13';
     ctx.lineWidth = 1.7 * u;
     ctx.beginPath();
@@ -4072,16 +4804,16 @@
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#bd5b28';
+    ctx.fillStyle = isHen ? '#d98c3f' : '#bd5b28';
     ctx.beginPath();
     ctx.ellipse(-3 * u, 1.5 * u, 7.5 * u, 5.5 * u, 0.1, 0, TAU);
     ctx.fill();
 
-    const flap = isFleeing ? Math.sin(runPhase * 1.8) * 0.55 - 0.25 : -0.1;
+    const flap = isFleeing || inWater ? Math.sin(runPhase * 1.8) * 0.55 - 0.25 : -0.1;
     ctx.save();
     ctx.translate(-1 * u, -0.5 * u);
     ctx.rotate(flap);
-    ctx.fillStyle = '#cf6a32';
+    ctx.fillStyle = isHen ? '#e6a253' : '#cf6a32';
     ctx.strokeStyle = '#57280e';
     ctx.lineWidth = 1.3 * u;
     ctx.beginPath();
@@ -4095,10 +4827,11 @@
     ctx.translate(7.5 * u, -4.5 * u);
     ctx.rotate(peckRot);
 
+    const combScale = isHen ? 0.65 : 1.0;
     const combLobes = [
-      { x: -3.2 * u, y: -7.5 * u, r: 2.6 * u },
-      { x: 0 * u, y: -8.8 * u, r: 3.0 * u },
-      { x: 3.0 * u, y: -7.2 * u, r: 2.4 * u }
+      { x: -3.2 * u * combScale, y: -7.5 * u, r: 2.6 * u * combScale },
+      { x: 0 * u, y: -8.5 * u, r: 3.0 * u * combScale },
+      { x: 3.0 * u * combScale, y: -7.2 * u, r: 2.4 * u * combScale }
     ];
     ctx.fillStyle = '#730d0d';
     combLobes.forEach((c) => {
@@ -4113,7 +4846,7 @@
       ctx.fill();
     });
 
-    ctx.fillStyle = '#fff9ed';
+    ctx.fillStyle = isHen ? '#fae2b0' : '#fff9ed';
     ctx.strokeStyle = '#572d13';
     ctx.lineWidth = 1.5 * u;
     ctx.beginPath();
@@ -4123,7 +4856,7 @@
 
     ctx.fillStyle = '#e02222';
     ctx.beginPath();
-    ctx.ellipse(5.0 * u, 1.6 * u, 2.0 * u, 2.8 * u, 0.2, 0, TAU);
+    ctx.ellipse(5.0 * u, 1.6 * u, 1.8 * u, 2.4 * u, 0.2, 0, TAU);
     ctx.fill();
 
     ctx.fillStyle = '#fbbd23';
@@ -4147,7 +4880,242 @@
     ctx.fill();
 
     ctx.restore();
+
+    if (inWater) {
+      ctx.strokeStyle = 'rgba(225, 248, 255, 0.85)';
+      ctx.lineWidth = 2 * u;
+      ctx.beginPath();
+      ctx.ellipse(0, 6.5 * u, 13 * u, 4.2 * u, 0, 0, Math.PI);
+      ctx.stroke();
+    }
+
     ctx.restore();
+  }
+
+  // ---- DESENHO 3/4 DO JACARÉ E DA CAPIVARA (NO RIO E COMO MONTARIA) ----
+  function drawJacareSprite(x, y, dir, phase, isMounted) {
+    const u = viewport.unit;
+    const wag = Math.sin(phase) * 3.5 * u;
+    const step = Math.sin(phase * 1.2) * 3.2 * u;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir, 1);
+
+    if (isMounted) {
+      // Sombra no chão e patinhas correndo em terra
+      ctx.fillStyle = 'rgba(14, 34, 9, 0.32)';
+      ctx.beginPath();
+      ctx.ellipse(0, 15 * u, 26 * u, 8 * u, 0, 0, TAU);
+      ctx.fill();
+
+      ctx.fillStyle = '#25612c';
+      ctx.strokeStyle = '#143818';
+      ctx.lineWidth = 1.3 * u;
+      ctx.beginPath();
+      ctx.ellipse(-10 * u - step, 12 * u, 5 * u, 3.2 * u, 0, 0, TAU);
+      ctx.ellipse(9 * u + step, 12 * u, 5 * u, 3.2 * u, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Cauda escamosa balançando
+    ctx.fillStyle = '#2f7a38';
+    ctx.strokeStyle = '#163d1b';
+    ctx.lineWidth = 1.6 * u;
+    ctx.beginPath();
+    ctx.moveTo(-12 * u, 1 * u);
+    ctx.quadraticCurveTo(-24 * u, -2 * u + wag, -34 * u, 4 * u + wag);
+    ctx.quadraticCurveTo(-22 * u, 10 * u + wag * 0.5, -12 * u, 9 * u);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Corpo robusto verde do jacaré
+    ctx.fillStyle = '#3b8c42';
+    ctx.beginPath();
+    ctx.ellipse(0, 5 * u, 18 * u, 8.2 * u, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+
+    // Escamas dorsais serrilhadas
+    ctx.fillStyle = '#1f5424';
+    for (let s = -12; s <= 8; s += 5.5) {
+      ctx.beginPath();
+      ctx.arc(s * u, -1.8 * u, 2.2 * u, 0, TAU);
+      ctx.fill();
+    }
+
+    // Focinho comprido com dentinhos brancos fofos
+    ctx.fillStyle = '#479c4c';
+    ctx.beginPath();
+    ctx.roundRect(11 * u, 1 * u, 19 * u, 7.5 * u, 3.8 * u);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(16 * u, 8.2 * u);
+    ctx.lineTo(18 * u, 10.6 * u);
+    ctx.lineTo(20 * u, 8.2 * u);
+    ctx.moveTo(22 * u, 8.2 * u);
+    ctx.lineTo(24 * u, 10.6 * u);
+    ctx.lineTo(26 * u, 8.2 * u);
+    ctx.fill();
+
+    // Olhos amarelos salientes no topo da cabeça
+    ctx.fillStyle = '#3b8c42';
+    ctx.beginPath();
+    ctx.arc(13 * u, -1.2 * u, 4.2 * u, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffe24d';
+    ctx.beginPath();
+    ctx.arc(14 * u, -1.6 * u, 2.3 * u, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#141414';
+    ctx.fillRect(13.8 * u, -3.2 * u, 1.1 * u, 3.2 * u);
+
+    if (!isMounted) {
+      // Espuma da água cortada pelo jacaré nadando
+      ctx.strokeStyle = 'rgba(218, 248, 255, 0.78)';
+      ctx.lineWidth = 2 * u;
+      ctx.beginPath();
+      ctx.moveTo(-26 * u, 10 * u);
+      ctx.quadraticCurveTo(0, 13 * u, 28 * u, 9 * u);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawCapivaraSprite(x, y, dir, phase, isMounted) {
+    const u = viewport.unit;
+    const bounce = isMounted ? Math.abs(Math.sin(phase)) * 3 * u : Math.sin(phase) * 1.5 * u;
+    const step = Math.sin(phase * 1.3) * 4.5 * u;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir, 1);
+
+    if (isMounted) {
+      ctx.fillStyle = 'rgba(14, 34, 9, 0.30)';
+      ctx.beginPath();
+      ctx.ellipse(0, 15 * u, 21 * u, 7.5 * u, 0, 0, TAU);
+      ctx.fill();
+
+      ctx.fillStyle = '#5c381f';
+      ctx.strokeStyle = '#361e0e';
+      ctx.lineWidth = 1.3 * u;
+      ctx.beginPath();
+      ctx.roundRect(-12 * u - step, 8 * u, 5 * u, 7.5 * u, 2 * u);
+      ctx.roundRect(7 * u + step, 8 * u, 5 * u, 7.5 * u, 2 * u);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.translate(0, -bounce);
+
+    // Corpo roliço fofo marrom da capivara
+    const furGrad = ctx.createRadialGradient(-2 * u, 1 * u, 2 * u, 0, 4 * u, 20 * u);
+    furGrad.addColorStop(0, '#b57b4e');
+    furGrad.addColorStop(0.65, '#8c5832');
+    furGrad.addColorStop(1, '#663c1e');
+
+    ctx.fillStyle = furGrad;
+    ctx.strokeStyle = '#3d210e';
+    ctx.lineWidth = 1.7 * u;
+    ctx.beginPath();
+    ctx.ellipse(-2 * u, 4 * u, 16.5 * u, 10.2 * u, -0.05, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cabeça quadradinha clássica da capivara
+    ctx.fillStyle = '#996239';
+    ctx.beginPath();
+    ctx.roundRect(7 * u, -7 * u, 16 * u, 12.5 * u, 5 * u);
+    ctx.fill();
+    ctx.stroke();
+
+    // Orelhinha redonda
+    ctx.fillStyle = '#734523';
+    ctx.beginPath();
+    ctx.arc(9.5 * u, -7.2 * u, 2.8 * u, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+
+    // Focinho escuro e olhinho tranquilo ("capivara zen")
+    ctx.fillStyle = '#382010';
+    ctx.beginPath();
+    ctx.ellipse(21.2 * u, -1.5 * u, 2.2 * u, 3.0 * u, 0, 0, TAU);
+    ctx.fill();
+
+    ctx.strokeStyle = '#241308';
+    ctx.lineWidth = 1.6 * u;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(13.5 * u, -2.8 * u);
+    ctx.lineTo(17.2 * u, -2.8 * u);
+    ctx.stroke();
+
+    if (!isMounted) {
+      ctx.strokeStyle = 'rgba(218, 248, 255, 0.8)';
+      ctx.lineWidth = 2 * u;
+      ctx.beginPath();
+      ctx.moveTo(-18 * u, 10 * u);
+      ctx.quadraticCurveTo(0, 13 * u, 22 * u, 9.5 * u);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawRiverDynamic() {
+    const u = viewport.unit;
+    const fL = arena.fenceLeft;
+    const fR = arena.fenceRight;
+    const rTop = arena.riverTop;
+    const rH = arena.riverBottom - rTop;
+
+    // Correnteza animada do rio
+    ctx.save();
+    ctx.strokeStyle = 'rgba(214, 246, 255, 0.36)';
+    ctx.lineWidth = 1.7 * u;
+    ctx.lineCap = 'round';
+    const spacing = 68 * u;
+    const offset = (perfTime * 28 * u) % spacing;
+    for (let x = fL - spacing + offset; x < fR; x += spacing) {
+      const y1 = rTop + rH * 0.32;
+      const y2 = rTop + rH * 0.68;
+      ctx.beginPath();
+      ctx.moveTo(x, y1);
+      ctx.lineTo(x + 22 * u, y1);
+      ctx.moveTo(x + 26 * u, y2);
+      ctx.lineTo(x + 48 * u, y2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Desenha o Jacaré ou Capivara nadando no rio
+    if (riverCreature.active) {
+      if (riverCreature.type === 'jacare') {
+        drawJacareSprite(riverCreature.x, riverCreature.y, riverCreature.dir, riverCreature.swimPhase, false);
+      } else {
+        drawCapivaraSprite(riverCreature.x, riverCreature.y, riverCreature.dir, riverCreature.swimPhase, false);
+      }
+
+      // Etiqueta chamativa acima do animal do rio
+      ctx.save();
+      ctx.font = `900 ${Math.round(10.5 * u)}px "Trebuchet MS", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 2.8 * u;
+      ctx.strokeStyle = '#0d2e3d';
+      ctx.fillStyle = riverCreature.type === 'jacare' ? '#8dff9b' : '#ffe278';
+      const hint = riverCreature.type === 'jacare' ? 'JACARÉ (IMUNE)' : 'CAPIVARA (VELOZ)';
+      ctx.strokeText(hint, riverCreature.x, riverCreature.y - 16 * u);
+      ctx.fillText(hint, riverCreature.x, riverCreature.y - 16 * u);
+      ctx.restore();
+    }
   }
 
   function drawFarmer34() {
@@ -4262,12 +5230,23 @@
 
     const spd = Math.hypot(player.vx, player.vy);
     const isMoving = spd > 18 * u;
-    const step = isMoving ? Math.sin(player.walkPhase) : 0;
+    const isMounted = Boolean(player.mountType && player.mountTimer > 0);
+    const step = isMoving && !isMounted ? Math.sin(player.walkPhase) : 0;
     const walkBounce = isMoving ? Math.abs(Math.sin(player.walkPhase)) * 2.6 * u : Math.sin(perfTime * 3.2) * 0.8 * u;
-    const totalLift = (hopOffset > 0 ? hopOffset : walkBounce);
+    const mountLift = isMounted ? 10 * u : 0;
+    const totalLift = (hopOffset > 0 ? hopOffset : walkBounce) + mountLift;
     const grabReach = player.grabVisualTimer > 0
       ? Math.sin((player.grabVisualTimer / 0.25) * Math.PI) * 9 * u
       : 0;
+
+    // Desenha o Jacaré ou Capivara por baixo quando o fazendeiro estiver montado!
+    if (isMounted) {
+      if (player.mountType === 'jacare') {
+        drawJacareSprite(player.x, player.y + 3 * u - hopOffset * 0.5, player.facingX, player.mountStepPhase, true);
+      } else {
+        drawCapivaraSprite(player.x, player.y + 3 * u - hopOffset * 0.5, player.facingX, player.mountStepPhase, true);
+      }
+    }
 
     ctx.save();
     ctx.translate(player.x, player.y - totalLift);
@@ -4529,6 +5508,20 @@
       const statusLabel = player.stunTimer > 0 ? 'PARALISADO!' : 'GOSMA! LENTO';
       ctx.strokeText(statusLabel, player.x, labelY);
       ctx.fillText(statusLabel, player.x, labelY);
+      ctx.restore();
+    } else if (isMounted) {
+      ctx.save();
+      ctx.font = `900 ${Math.round(11 * u)}px "Trebuchet MS", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3 * u;
+      ctx.strokeStyle = '#12290a';
+      ctx.fillStyle = player.mountType === 'jacare' ? '#8cff9d' : '#ffe278';
+      const mLabel =
+        player.mountType === 'jacare'
+          ? `JACARÉ IMUNE ${player.mountTimer.toFixed(1)}s`
+          : `CAPIVARA ${player.mountTimer.toFixed(1)}s`;
+      ctx.strokeText(mLabel, player.x, player.y - 34 * u - totalLift);
+      ctx.fillText(mLabel, player.x, player.y - 34 * u - totalLift);
       ctx.restore();
     }
   }
@@ -4802,160 +5795,210 @@
     }
   }
 
-  function drawUfoAndBeam() {
-    if (!ufo.active) return;
-
+  function drawUfosAndBeams() {
     const u = viewport.unit;
-    const hoverBob = Math.sin(perfTime * 7.5) * 3.5 * u;
-    const altitude = 48 * u - hoverBob;
 
-    const groundX = ufo.x;
-    const groundY = ufo.y;
-    const saucerX = ufo.x;
-    const saucerY = ufo.y - altitude;
+    ufos.forEach((uItem) => {
+      const hoverBob = Math.sin(perfTime * 7.5 + uItem.targetX * 0.01) * 3.5 * u;
+      const altitude = 48 * u - hoverBob;
 
-    ctx.fillStyle = 'rgba(12, 28, 12, 0.32)';
-    ctx.beginPath();
-    ctx.ellipse(groundX, groundY + 4 * u, 32 * u, 18 * u, 0, 0, TAU);
-    ctx.fill();
+      const groundX = uItem.x;
+      const groundY = uItem.y;
+      const saucerX = uItem.x;
+      const saucerY = uItem.y - altitude;
 
-    if (ufo.phase === 'beam') {
-      const t = clamp(ufo.timer / ufo.duration, 0, 1);
-      const beamAlpha = Math.sin(Math.min(1, t * 7) * (Math.PI * 0.5)) *
-        (t > 0.88 ? (1 - t) / 0.12 : 1);
-
-      const groundGlow = ctx.createRadialGradient(groundX, groundY, 4 * u, groundX, groundY, 42 * u);
-      groundGlow.addColorStop(0, `rgba(140, 255, 224, ${0.65 * beamAlpha})`);
-      groundGlow.addColorStop(0.55, `rgba(48, 242, 194, ${0.32 * beamAlpha})`);
-      groundGlow.addColorStop(1, 'rgba(48, 242, 194, 0)');
-      ctx.fillStyle = groundGlow;
+      ctx.fillStyle = 'rgba(12, 28, 12, 0.32)';
       ctx.beginPath();
-      ctx.ellipse(groundX, groundY, 42 * u, 26 * u, 0, 0, TAU);
+      ctx.ellipse(groundX, groundY + 4 * u, 32 * u, 18 * u, 0, 0, TAU);
       ctx.fill();
 
-      const beamGrad = ctx.createLinearGradient(saucerX, saucerY + 6 * u, groundX, groundY);
-      beamGrad.addColorStop(0, `rgba(130, 255, 232, ${0.58 * beamAlpha})`);
-      beamGrad.addColorStop(0.6, `rgba(56, 245, 190, ${0.34 * beamAlpha})`);
-      beamGrad.addColorStop(1, `rgba(90, 255, 208, ${0.14 * beamAlpha})`);
+      if (uItem.phase === 'beam') {
+        const t = clamp(uItem.timer / uItem.duration, 0, 1);
+        const beamAlpha = Math.sin(Math.min(1, t * 7) * (Math.PI * 0.5)) *
+          (t > 0.88 ? (1 - t) / 0.12 : 1);
 
-      ctx.fillStyle = beamGrad;
-      ctx.beginPath();
-      ctx.moveTo(saucerX - 13 * u, saucerY + 6 * u);
-      ctx.lineTo(saucerX + 13 * u, saucerY + 6 * u);
-      ctx.lineTo(groundX + 34 * u, groundY + 3 * u);
-      ctx.lineTo(groundX - 34 * u, groundY + 3 * u);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = `rgba(190, 255, 240, ${0.55 * beamAlpha})`;
-      ctx.lineWidth = 1.8 * u;
-      for (let r = 0; r < 3; r++) {
-        const ringP = ((perfTime * 2.2 + r / 3) % 1);
-        const ry = lerp(saucerY + 10 * u, groundY, ringP);
-        const rxRadius = lerp(13 * u, 32 * u, ringP);
+        const groundGlow = ctx.createRadialGradient(groundX, groundY, 4 * u, groundX, groundY, 42 * u);
+        groundGlow.addColorStop(0, `rgba(140, 255, 224, ${0.65 * beamAlpha})`);
+        groundGlow.addColorStop(0.55, `rgba(48, 242, 194, ${0.32 * beamAlpha})`);
+        groundGlow.addColorStop(1, 'rgba(48, 242, 194, 0)');
+        ctx.fillStyle = groundGlow;
         ctx.beginPath();
-        ctx.ellipse(groundX, ry, rxRadius, rxRadius * 0.36, 0, 0, TAU);
+        ctx.ellipse(groundX, groundY, 42 * u, 26 * u, 0, 0, TAU);
+        ctx.fill();
+
+        const beamGrad = ctx.createLinearGradient(saucerX, saucerY + 6 * u, groundX, groundY);
+        beamGrad.addColorStop(0, `rgba(130, 255, 232, ${0.58 * beamAlpha})`);
+        beamGrad.addColorStop(0.6, `rgba(56, 245, 190, ${0.34 * beamAlpha})`);
+        beamGrad.addColorStop(1, `rgba(90, 255, 208, ${0.14 * beamAlpha})`);
+
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(saucerX - 13 * u, saucerY + 6 * u);
+        ctx.lineTo(saucerX + 13 * u, saucerY + 6 * u);
+        ctx.lineTo(groundX + 34 * u, groundY + 3 * u);
+        ctx.lineTo(groundX - 34 * u, groundY + 3 * u);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(190, 255, 240, ${0.55 * beamAlpha})`;
+        ctx.lineWidth = 1.8 * u;
+        for (let r = 0; r < 3; r++) {
+          const ringP = ((perfTime * 2.2 + r / 3) % 1);
+          const ry = lerp(saucerY + 10 * u, groundY, ringP);
+          const rxRadius = lerp(13 * u, 32 * u, ringP);
+          ctx.beginPath();
+          ctx.ellipse(groundX, ry, rxRadius, rxRadius * 0.36, 0, 0, TAU);
+          ctx.stroke();
+        }
+
+        const dp = uItem.roosterDropProgress;
+        if (dp > 0) {
+          const roosterY = lerp(saucerY + 10 * u, groundY, dp);
+          const roosterScale = lerp(0.55, 1.0, dp);
+
+          ctx.fillStyle = `rgba(15, 35, 12, ${0.28 * dp})`;
+          ctx.beginPath();
+          ctx.ellipse(groundX, groundY + 8 * u, 12 * u * dp, 6 * u * dp, 0, 0, TAU);
+          ctx.fill();
+
+          ctx.fillStyle = `rgba(130, 255, 224, ${(1 - dp * 0.5) * 0.38})`;
+          ctx.beginPath();
+          ctx.arc(groundX, roosterY, 18 * u * roosterScale, 0, TAU);
+          ctx.fill();
+
+          drawRooster34(
+            groundX,
+            roosterY,
+            Math.cos(uItem.nextRoosterAngle) >= 0 ? 1 : -1,
+            perfTime * 24,
+            true,
+            0,
+            false,
+            roosterScale,
+            uItem.variant || 'galo',
+            false
+          );
+        }
+      }
+
+      ctx.save();
+      ctx.translate(saucerX, saucerY);
+      ctx.rotate(uItem.tilt);
+
+      ctx.fillStyle = '#52ffd1';
+      ctx.beginPath();
+      ctx.ellipse(0, 7.5 * u, 13 * u, 5.5 * u, 0, 0, TAU);
+      ctx.fill();
+
+      const hullGrad = ctx.createLinearGradient(0, -14 * u, 0, 12 * u);
+      hullGrad.addColorStop(0, '#e3eef7');
+      hullGrad.addColorStop(0.42, '#99aebf');
+      hullGrad.addColorStop(0.75, '#627687');
+      hullGrad.addColorStop(1, '#3d4c59');
+
+      ctx.fillStyle = hullGrad;
+      ctx.strokeStyle = '#26323d';
+      ctx.lineWidth = 2 * u;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 35 * u, 16.5 * u, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.lineWidth = 1.3 * u;
+      ctx.beginPath();
+      ctx.ellipse(0, -1.5 * u, 24 * u, 10 * u, 0, 0, TAU);
+      ctx.stroke();
+
+      const lightColors = ['#ff4d6d', '#ffd166', '#4dffb8', '#4cc9f0'];
+      const numLights = 8;
+      const spinOffset = perfTime * 5.5;
+      for (let i = 0; i < numLights; i++) {
+        const a = (i / numLights) * TAU + spinOffset;
+        const lx = Math.cos(a) * 27.5 * u;
+        const ly = Math.sin(a) * 11.2 * u + 0.5 * u;
+        const blink = 0.55 + 0.45 * Math.sin(perfTime * 16 + i * 1.4);
+        const col = lightColors[i % lightColors.length];
+
+        ctx.save();
+        ctx.globalAlpha = blink;
+        ctx.fillStyle = col;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 7 * u;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 2.9 * u, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const domeGrad = ctx.createRadialGradient(-4 * u, -10 * u, 2 * u, 0, -5 * u, 17 * u);
+      domeGrad.addColorStop(0, 'rgba(225, 255, 250, 0.95)');
+      domeGrad.addColorStop(0.55, 'rgba(86, 236, 216, 0.78)');
+      domeGrad.addColorStop(1, 'rgba(25, 148, 168, 0.85)');
+
+      ctx.fillStyle = domeGrad;
+      ctx.strokeStyle = '#d4fff9';
+      ctx.lineWidth = 1.4 * u;
+      ctx.beginPath();
+      ctx.ellipse(0, -5.5 * u, 16.5 * u, 11 * u, 0, Math.PI, TAU);
+      ctx.quadraticCurveTo(0, -1 * u, -16.5 * u, -5.5 * u);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.beginPath();
+      ctx.ellipse(-5.5 * u, -10 * u, 5.2 * u, 2.3 * u, -0.35, 0, TAU);
+      ctx.fill();
+
+      ctx.restore();
+    });
+  }
+
+  function drawTornadoes() {
+    const u = viewport.unit;
+    weather.tornadoes.forEach((tn) => {
+      if (tn.scale < 0.08) return;
+      const s = tn.scale * u;
+
+      ctx.save();
+      ctx.translate(tn.x, tn.y);
+
+      // Sombra giratória no solo
+      ctx.fillStyle = 'rgba(18, 36, 46, 0.30)';
+      ctx.beginPath();
+      ctx.ellipse(0, 6 * s, 20 * s, 9 * s, 0, 0, TAU);
+      ctx.fill();
+
+      // Funil em camadas espiraladas subindo para o céu
+      for (let layer = 0; layer < 8; layer++) {
+        const p = layer / 7;
+        const swayX = Math.sin(tn.spin + layer * 0.9) * (3.5 + p * 8) * s;
+        const ly = -p * 54 * s;
+        const rx = lerp(8, 30, p) * s;
+        const ry = rx * 0.34;
+
+        ctx.fillStyle = `rgba(186, 214, 232, ${0.34 - p * 0.14})`;
+        ctx.strokeStyle = `rgba(235, 248, 255, ${0.52 - p * 0.22})`;
+        ctx.lineWidth = 1.6 * s;
+        ctx.beginPath();
+        ctx.ellipse(swayX, ly, rx, ry, 0, 0, TAU);
+        ctx.fill();
         ctx.stroke();
       }
 
-      const dp = ufo.roosterDropProgress;
-      if (dp > 0) {
-        const roosterY = lerp(saucerY + 10 * u, groundY, dp);
-        const roosterScale = lerp(0.55, 1.0, dp);
-
-        ctx.fillStyle = `rgba(15, 35, 12, ${0.28 * dp})`;
+      // Folhinhas e poeira orbitando o furacão
+      for (let d = 0; d < 5; d++) {
+        const ang = tn.spin * 1.4 + (d / 5) * TAU;
+        const dist = (12 + (d % 3) * 8) * s;
+        const dy = -12 * s - d * 8 * s;
+        ctx.fillStyle = d % 2 === 0 ? '#67b844' : '#e0b758';
         ctx.beginPath();
-        ctx.ellipse(groundX, groundY + 8 * u, 12 * u * dp, 6 * u * dp, 0, 0, TAU);
+        ctx.ellipse(Math.cos(ang) * dist, dy + Math.sin(ang) * 4 * s, 3.2 * s, 1.8 * s, ang, 0, TAU);
         ctx.fill();
-
-        ctx.fillStyle = `rgba(130, 255, 224, ${(1 - dp * 0.5) * 0.38})`;
-        ctx.beginPath();
-        ctx.arc(groundX, roosterY, 18 * u * roosterScale, 0, TAU);
-        ctx.fill();
-
-        drawRooster34(
-          groundX,
-          roosterY,
-          Math.cos(ufo.nextRoosterAngle) >= 0 ? 1 : -1,
-          perfTime * 24,
-          true,
-          0,
-          false,
-          roosterScale
-        );
       }
-    }
 
-    ctx.save();
-    ctx.translate(saucerX, saucerY);
-    ctx.rotate(ufo.tilt);
-
-    ctx.fillStyle = '#52ffd1';
-    ctx.beginPath();
-    ctx.ellipse(0, 7.5 * u, 13 * u, 5.5 * u, 0, 0, TAU);
-    ctx.fill();
-
-    const hullGrad = ctx.createLinearGradient(0, -14 * u, 0, 12 * u);
-    hullGrad.addColorStop(0, '#e3eef7');
-    hullGrad.addColorStop(0.42, '#99aebf');
-    hullGrad.addColorStop(0.75, '#627687');
-    hullGrad.addColorStop(1, '#3d4c59');
-
-    ctx.fillStyle = hullGrad;
-    ctx.strokeStyle = '#26323d';
-    ctx.lineWidth = 2 * u;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 35 * u, 16.5 * u, 0, 0, TAU);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-    ctx.lineWidth = 1.3 * u;
-    ctx.beginPath();
-    ctx.ellipse(0, -1.5 * u, 24 * u, 10 * u, 0, 0, TAU);
-    ctx.stroke();
-
-    const lightColors = ['#ff4d6d', '#ffd166', '#4dffb8', '#4cc9f0'];
-    const numLights = 8;
-    const spinOffset = perfTime * 5.5;
-    for (let i = 0; i < numLights; i++) {
-      const a = (i / numLights) * TAU + spinOffset;
-      const lx = Math.cos(a) * 27.5 * u;
-      const ly = Math.sin(a) * 11.2 * u + 0.5 * u;
-      const blink = 0.55 + 0.45 * Math.sin(perfTime * 16 + i * 1.4);
-      const col = lightColors[i % lightColors.length];
-
-      ctx.save();
-      ctx.globalAlpha = blink;
-      ctx.fillStyle = col;
-      ctx.shadowColor = col;
-      ctx.shadowBlur = 7 * u;
-      ctx.beginPath();
-      ctx.arc(lx, ly, 2.9 * u, 0, TAU);
-      ctx.fill();
       ctx.restore();
-    }
-
-    const domeGrad = ctx.createRadialGradient(-4 * u, -10 * u, 2 * u, 0, -5 * u, 17 * u);
-    domeGrad.addColorStop(0, 'rgba(225, 255, 250, 0.95)');
-    domeGrad.addColorStop(0.55, 'rgba(86, 236, 216, 0.78)');
-    domeGrad.addColorStop(1, 'rgba(25, 148, 168, 0.85)');
-
-    ctx.fillStyle = domeGrad;
-    ctx.strokeStyle = '#d4fff9';
-    ctx.lineWidth = 1.4 * u;
-    ctx.beginPath();
-    ctx.ellipse(0, -5.5 * u, 16.5 * u, 11 * u, 0, Math.PI, TAU);
-    ctx.quadraticCurveTo(0, -1 * u, -16.5 * u, -5.5 * u);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-    ctx.beginPath();
-    ctx.ellipse(-5.5 * u, -10 * u, 5.2 * u, 2.3 * u, -0.35, 0, TAU);
-    ctx.fill();
-
-    ctx.restore();
+    });
   }
 
   function drawAmbientSceneryAndWeather(layer) {
@@ -5021,9 +6064,21 @@
       ctx.beginPath();
       weather.drops.forEach((d) => {
         ctx.moveTo(d.x, d.y);
-        ctx.lineTo(d.x - d.len * 0.22, d.y + d.len);
+        ctx.lineTo(d.x - d.len * 0.36, d.y + d.len);
       });
       ctx.stroke();
+
+      // Folhas voando forte na ventania do El Niño
+      weather.leaves.forEach((lf) => {
+        ctx.save();
+        ctx.translate(lf.x, lf.y);
+        ctx.rotate(lf.rot);
+        ctx.fillStyle = lf.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, lf.size, lf.size * 0.48, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      });
 
       if (weather.lightningAlpha > 0) {
         ctx.fillStyle = `rgba(230, 248, 255, ${weather.lightningAlpha})`;
@@ -5116,38 +6171,44 @@
 
   function renderFrame() {
     ctx.drawImage(groundCache, 0, 0, viewport.width, viewport.height);
+    drawRiverDynamic();
     drawAmbientSceneryAndWeather('ground');
     drawAlienAndSlime();
 
-    const drawRoosterNow = () => {
-      if (!rooster.active) return;
-      const u = viewport.unit;
-      ctx.fillStyle = 'rgba(16, 34, 9, 0.28)';
-      ctx.beginPath();
-      ctx.ellipse(rooster.x, rooster.y + 11 * u, 11.5 * u, 5 * u, 0, 0, TAU);
-      ctx.fill();
+    // Ordenação por profundidade vertical (Y-sorting) entre o fazendeiro e todas as galinhas/galos
+    const drawList = [{ kind: 'player', y: player.y }];
+    birds.forEach((b) => drawList.push({ kind: 'bird', y: b.y, bird: b }));
+    drawList.sort((a, b) => a.y - b.y);
 
-      drawRooster34(
-        rooster.x,
-        rooster.y,
-        rooster.facingX,
-        rooster.runPhase,
-        rooster.state === 'flee',
-        rooster.peckPhase,
-        rooster.state === 'peck',
-        1
-      );
-    };
+    const u = viewport.unit;
+    drawList.forEach((item) => {
+      if (item.kind === 'player') {
+        drawFarmer34();
+      } else {
+        const b = item.bird;
+        if (!b.inWater) {
+          ctx.fillStyle = 'rgba(16, 34, 9, 0.28)';
+          ctx.beginPath();
+          ctx.ellipse(b.x, b.y + 11 * u, 11.5 * u, 5 * u, 0, 0, TAU);
+          ctx.fill();
+        }
+        drawRooster34(
+          b.x,
+          b.y,
+          b.facingX,
+          b.runPhase,
+          b.state === 'flee' || b.state === 'escape_water',
+          b.peckPhase,
+          b.state === 'peck',
+          1,
+          b.variant,
+          b.inWater
+        );
+      }
+    });
 
-    if (rooster.active && rooster.y < player.y) {
-      drawRoosterNow();
-      drawFarmer34();
-    } else {
-      drawFarmer34();
-      drawRoosterNow();
-    }
-
-    drawUfoAndBeam();
+    drawTornadoes();
+    drawUfosAndBeams();
     drawParticlesAndFloatingTexts();
     drawAmbientSceneryAndWeather('sky');
   }
@@ -5171,9 +6232,10 @@
     perfTime += dt;
 
     updatePlayer(dt);
-    updateRooster(dt);
+    updateRiverCreature(dt);
+    updateBirds(dt);
     updateAlienAndSlime(dt);
-    updateUfo(dt);
+    updateUfos(dt);
     updateWeather(dt);
     updateParticlesAndTexts(dt);
 
@@ -5231,7 +6293,7 @@
     resizeAndReposition();
 
     player.x = arena.minX + arena.width * 0.5;
-    player.y = arena.minY + arena.height * 0.50;
+    player.y = arena.minY + (arena.landMaxY - arena.minY) * 0.52;
     player.vx = 0;
     player.vy = 0;
     player.angle = 0;
@@ -5248,6 +6310,9 @@
     player.specialHopPhase = 0;
     player.specialHopOffset = 0;
     player.trailHistory.length = 0;
+    player.mountType = null;
+    player.mountTimer = 0;
+    player.mountStepPhase = 0;
     syncSpecialButtonUI();
 
     particles.length = 0;
@@ -5255,7 +6320,14 @@
     slimeBalls.length = 0;
     slimeBullets.length = 0;
     slimePuddles.length = 0;
-    ufo.active = false;
+    ufos.length = 0;
+    birds.length = 0;
+    birdDirector.minTargetBirds = 1;
+    birdDirector.multiBirdUnlocked = false;
+    birdDirector.timeSinceLastCatch = 0;
+    birdDirector.recentCatchTimes.length = 0;
+    riverCreature.active = false;
+    riverCreature.spawnCooldown = 7.5;
     alien.active = false;
     alien.respawnCooldown = 3.0;
     alienAmbush.active = false;
@@ -5265,7 +6337,7 @@
 
     resetWeather();
     initButterflies();
-    spawnInitialRooster();
+    spawnInitialBird();
 
     gameRunning = true;
     lastFrameTime = 0;
