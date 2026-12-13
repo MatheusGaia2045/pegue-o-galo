@@ -651,6 +651,12 @@
     let rainSource = null;
     let rainGain = null;
     let muted = false;
+    let htmlAudioUnlocked = false;
+    let silentHtmlAudio = null;
+
+    // Micro WAV silencioso (44 bytes + 1 amostra) para forçar sessão Playback no iOS mesmo no modo silencioso
+    const SILENT_WAV_URI =
+      'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
     try {
       muted = localStorage.getItem(STORAGE_KEY_MUTE) === '1';
@@ -666,6 +672,39 @@
       iconSoundOff.classList.toggle('hidden', !muted);
     }
 
+    function enableIosPlaybackSession() {
+      // iOS 17+ Safari AudioSession API: permite som de jogo mesmo com a chave lateral no silencioso
+      try {
+        if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+          navigator.audioSession.type = 'playback';
+        }
+      } catch (_) {}
+
+      // Fallback para iOS 13-16 e WebViews: reproduz um micro WAV silencioso via elemento <audio playsinline>
+      if (!htmlAudioUnlocked) {
+        try {
+          if (!silentHtmlAudio) {
+            silentHtmlAudio = document.createElement('audio');
+            silentHtmlAudio.setAttribute('playsinline', '');
+            silentHtmlAudio.setAttribute('webkit-playsinline', '');
+            silentHtmlAudio.preload = 'auto';
+            silentHtmlAudio.src = SILENT_WAV_URI;
+            silentHtmlAudio.volume = 0.01;
+          }
+          const playPromise = silentHtmlAudio.play();
+          if (playPromise && typeof playPromise.then === 'function') {
+            playPromise
+              .then(() => {
+                htmlAudioUnlocked = true;
+              })
+              .catch(() => {});
+          } else {
+            htmlAudioUnlocked = true;
+          }
+        } catch (_) {}
+      }
+    }
+
     function ensureContext() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return null;
@@ -673,10 +712,10 @@
       if (!audioCtx) {
         audioCtx = new AudioContextClass();
         masterGain = audioCtx.createGain();
-        masterGain.gain.value = muted ? 0 : 0.72;
+        masterGain.gain.value = muted ? 0 : 0.78;
         masterGain.connect(audioCtx.destination);
 
-        const sampleRate = audioCtx.sampleRate;
+        const sampleRate = audioCtx.sampleRate || 44100;
         const length = Math.floor(sampleRate * 1.6);
         noiseBuffer = audioCtx.createBuffer(1, length, sampleRate);
         const data = noiseBuffer.getChannelData(0);
@@ -687,22 +726,57 @@
       return audioCtx;
     }
 
+    function getReadyContext() {
+      const c = ensureContext();
+      if (!c || muted) return null;
+      if (c.state !== 'running') {
+        try {
+          c.resume().catch(() => {});
+        } catch (_) {}
+      }
+      return c;
+    }
+
     function unlock() {
+      enableIosPlaybackSession();
+
       const c = ensureContext();
       if (!c) return;
 
-      if (c.state === 'suspended' || c.state === 'interrupted') {
-        c.resume().catch(() => {});
+      if (c.state !== 'running') {
+        try {
+          const p = c.resume();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) {}
       }
 
       try {
-        const silent = c.createBuffer(1, 1, 22050);
+        const sr = c.sampleRate || 44100;
+        const silent = c.createBuffer(1, 1, sr);
         const src = c.createBufferSource();
         src.buffer = silent;
         src.connect(c.destination);
-        src.start(0);
+        if (typeof src.start === 'function') {
+          src.start(0);
+        } else if (typeof src.noteOn === 'function') {
+          src.noteOn(0);
+        }
       } catch (_) {}
     }
+
+    // Desbloqueio global em touchend/click/pointerup/touchstart exigido pelo WebKit no iOS
+    const handleGlobalUnlock = () => {
+      unlock();
+    };
+    document.addEventListener('touchend', handleGlobalUnlock, { capture: true, passive: true });
+    document.addEventListener('pointerup', handleGlobalUnlock, { capture: true, passive: true });
+    document.addEventListener('click', handleGlobalUnlock, { capture: true, passive: true });
+    document.addEventListener('touchstart', handleGlobalUnlock, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && audioCtx && audioCtx.state !== 'running') {
+        try { audioCtx.resume().catch(() => {}); } catch (_) {}
+      }
+    });
 
     function setMuted(nextMuted) {
       muted = Boolean(nextMuted);
@@ -714,7 +788,7 @@
       if (audioCtx && masterGain) {
         const now = audioCtx.currentTime;
         masterGain.gain.cancelScheduledValues(now);
-        masterGain.gain.setTargetAtTime(muted ? 0 : 0.72, now, 0.015);
+        masterGain.gain.setTargetAtTime(muted ? 0 : 0.78, now, 0.015);
       }
 
       if (muted && 'speechSynthesis' in window) {
@@ -731,9 +805,9 @@
     }
 
     function playWoodClick() {
-      const c = ensureContext();
-      if (!c || muted) return;
-      const now = c.currentTime;
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
 
       const notes = [
         { t: 0, f1: 270, f2: 145, dur: 0.07 },
@@ -759,9 +833,9 @@
     }
 
     function playErrorKnock() {
-      const c = ensureContext();
-      if (!c || muted) return;
-      const now = c.currentTime;
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
       const osc = c.createOscillator();
       const gain = c.createGain();
       osc.type = 'sawtooth';
@@ -776,9 +850,9 @@
     }
 
     function playWhoosh() {
-      const c = ensureContext();
-      if (!c || muted || !noiseBuffer) return;
-      const now = c.currentTime;
+      const c = getReadyContext();
+      if (!c || !noiseBuffer) return;
+      const now = c.currentTime + 0.005;
       const dur = 0.17;
 
       const noise = c.createBufferSource();
@@ -805,9 +879,9 @@
 
     // Som do Especial do Sr Miguel: Disparada / Corrida Rápida
     function playMiguelSprint() {
-      const c = ensureContext();
-      if (!c || muted) return;
-      const now = c.currentTime;
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
 
       // Subida energética turbo + sopro de vento
       const osc = c.createOscillator();
@@ -854,9 +928,9 @@
 
     // Som do Especial do Sr José: Pulinho Rápido ("boing!" leve e alegre a cada salto)
     function playJoseHop(stepIndex = 0) {
-      const c = ensureContext();
-      if (!c || muted) return;
-      const now = c.currentTime;
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
 
       const baseFreqs = [310, 360, 410];
       const f0 = baseFreqs[stepIndex % baseFreqs.length];
@@ -879,9 +953,9 @@
 
     // Fanfarra extra quando alguém bate o recorde de outra pessoa ao vivo
     function playNewRecordFanfare() {
-      const c = ensureContext();
-      if (!c || muted) return;
-      const now = c.currentTime;
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
       const notes = [587.33, 739.99, 880, 1174.66];
       notes.forEach((f, idx) => {
         const osc = c.createOscillator();
@@ -901,9 +975,9 @@
     }
 
     function playRoosterCaught() {
-      const c = ensureContext();
-      if (!c || muted) return;
-      const now = c.currentTime;
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
 
       const formant = c.createBiquadFilter();
       formant.type = 'bandpass';
@@ -971,9 +1045,9 @@
     }
 
     function playAlienPeek() {
-      const c = ensureContext();
-      if (!c || muted) return;
-      const now = c.currentTime;
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
 
       [0, 0.09].forEach((offset, i) => {
         const osc = c.createOscillator();
@@ -995,9 +1069,9 @@
     }
 
     function playSlimeThrow() {
-      const c = ensureContext();
-      if (!c || muted) return;
-      const now = c.currentTime;
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
       const osc = c.createOscillator();
       const gain = c.createGain();
       osc.type = 'triangle';
@@ -1015,9 +1089,9 @@
     }
 
     function playSlimeSplat() {
-      const c = ensureContext();
-      if (!c || muted) return;
-      const now = c.currentTime;
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
 
       const osc = c.createOscillator();
       const gain = c.createGain();
@@ -1042,9 +1116,9 @@
 
     // Barulho de rádio + voz "ETS ATACAR!" quando o jogador pega o ET da lateral
     function playAlienRadioAttack() {
-      const c = ensureContext();
-      if (!c || muted) return;
-      const now = c.currentTime;
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
 
       // 1) Chiado de rádio (squelch de abertura e fechamento)
       if (noiseBuffer) {
@@ -1109,9 +1183,9 @@
 
     // Disparo rápido da metralhadora de gosma
     function playMinigunSlimeShot() {
-      const c = ensureContext();
-      if (!c || muted) return;
-      const now = c.currentTime;
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
       const osc = c.createOscillator();
       const gain = c.createGain();
       osc.type = 'triangle';
@@ -1129,9 +1203,9 @@
 
     // Som pegajoso de paralisia por gosma
     function playParalyzeZap() {
-      const c = ensureContext();
-      if (!c || muted) return;
-      const now = c.currentTime;
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
       const osc = c.createOscillator();
       const gain = c.createGain();
       osc.type = 'sawtooth';
@@ -1148,9 +1222,9 @@
     }
 
     function playThunder() {
-      const c = ensureContext();
-      if (!c || muted || !noiseBuffer) return;
-      const now = c.currentTime;
+      const c = getReadyContext();
+      if (!c || !noiseBuffer) return;
+      const now = c.currentTime + 0.005;
       const dur = 1.1;
 
       const noise = c.createBufferSource();
@@ -1174,9 +1248,10 @@
     }
 
     function setRainIntensity(level) {
+      const clamped = clamp(level, 0, 1);
+      if (clamped <= 0.005 && !audioCtx) return;
       const c = ensureContext();
       if (!c || !noiseBuffer) return;
-      const clamped = clamp(level, 0, 1);
 
       if (clamped > 0.01 && !rainSource) {
         rainSource = c.createBufferSource();
@@ -1213,9 +1288,9 @@
     }
 
     function playUfoEnter() {
-      const c = ensureContext();
-      if (!c || muted) return;
-      const now = c.currentTime;
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
       const dur = 0.62;
 
       const osc = c.createOscillator();
@@ -1249,9 +1324,9 @@
     }
 
     function playUfoBeam() {
-      const c = ensureContext();
-      if (!c || muted) return;
-      const now = c.currentTime;
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
       const dur = 1.05;
 
       const freqs = [460, 692];
@@ -1287,9 +1362,9 @@
     }
 
     function playUfoExit() {
-      const c = ensureContext();
-      if (!c || muted) return;
-      const now = c.currentTime;
+      const c = getReadyContext();
+      if (!c) return;
+      const now = c.currentTime + 0.005;
 
       const pop = c.createOscillator();
       const popGain = c.createGain();
