@@ -35,6 +35,12 @@
   const adminErrorMsg = document.getElementById('adminErrorMsg');
   const adminCancelBtn = document.getElementById('adminCancelBtn');
   const adminLoginSubmit = document.getElementById('adminLoginSubmit');
+  const adminControlsPanel = document.getElementById('adminControlsPanel');
+  const adminInvincibleBtn = document.getElementById('adminInvincibleBtn');
+  const adminInvincibleState = document.getElementById('adminInvincibleState');
+  const adminLogoutBtn = document.getElementById('adminLogoutBtn');
+  const adminClosePanelBtn = document.getElementById('adminClosePanelBtn');
+  const invincibleHudBadge = document.getElementById('invincibleHudBadge');
   const startBtn = document.getElementById('startBtn');
   const backMenuBtn = document.getElementById('backMenuBtn');
   const muteBtn = document.getElementById('muteBtn');
@@ -60,6 +66,36 @@
   const specialBtnLabel = document.getElementById('specialBtnLabel');
   const specialBtnTimer = document.getElementById('specialBtnTimer');
 
+  // Modo Arena: escolha de fase/arma, HUD de vida, barra do chefão e telas de resultado
+  const arenaModeBtn = document.getElementById('arenaModeBtn');
+  const arenaSelectModal = document.getElementById('arenaSelectModal');
+  const arenaCardsEl = document.getElementById('arenaCards');
+  const weaponPickLabel = document.getElementById('weaponPickLabel');
+  const weaponCardsEl = document.getElementById('weaponCards');
+  const weaponGunBtn = document.getElementById('weaponGunBtn');
+  const weaponHatchetBtn = document.getElementById('weaponHatchetBtn');
+  const weaponArrowBtn = document.getElementById('weaponArrowBtn');
+  const weaponLockedNote = document.getElementById('weaponLockedNote');
+  const arenaBackBtn = document.getElementById('arenaBackBtn');
+  const arenaStartBtn = document.getElementById('arenaStartBtn');
+  const arenaHud = document.getElementById('arenaHud');
+  const arenaNameTag = document.getElementById('arenaNameTag');
+  const livesDisplay = document.getElementById('livesDisplay');
+  const bossBarEl = document.getElementById('bossBar');
+  const bossNameEl = document.getElementById('bossNameEl');
+  const bossFillEl = document.getElementById('bossFillEl');
+  const arenaBannerEl = document.getElementById('arenaBanner');
+  const arenaBannerTitle = document.getElementById('arenaBannerTitle');
+  const arenaBannerSub = document.getElementById('arenaBannerSub');
+  const arenaOverlay = document.getElementById('arenaOverlay');
+  const arenaOverlayCard = document.getElementById('arenaOverlayCard');
+  const arenaOverlayIcon = document.getElementById('arenaOverlayIcon');
+  const arenaOverlayTitle = document.getElementById('arenaOverlayTitle');
+  const arenaOverlayText = document.getElementById('arenaOverlayText');
+  const arenaOverlayStars = document.getElementById('arenaOverlayStars');
+  const arenaOverlayPrimary = document.getElementById('arenaOverlayPrimary');
+  const arenaOverlaySecondary = document.getElementById('arenaOverlaySecondary');
+
   function joystickKnobEl() {
     return document.getElementById('joystickKnob');
   }
@@ -70,6 +106,11 @@
   const STORAGE_KEY_RANK = 'pegueOGalo_ranking';
   const STORAGE_KEY_NAME = 'pegueOGalo_playerName';
   const STORAGE_KEY_CHAR = 'pegueOGalo_selectedChar';
+  const STORAGE_KEY_ARENA = 'pegueOGalo_arenaUnlocked';
+  const STORAGE_KEY_ARENA_STARS = 'pegueOGalo_arenaStars';
+  const STORAGE_KEY_WEAPON = 'pegueOGalo_arenaWeapon';
+  const STORAGE_KEY_ADMIN_SESSION = 'pegueOGalo_adminSession';
+  const STORAGE_KEY_ADMIN_INVINCIBLE = 'pegueOGalo_adminInvincible';
 
   const CHARACTERS = {
     miguel: {
@@ -113,6 +154,261 @@
   let selectedCharId = 'miguel';
   let rankingData = [];
   let isAdminMode = false;
+  let isAdminInvincible = false;
+
+  const WEAPONS = {
+    gun: { id: 'gun', name: 'Metralhadora', actionLabel: 'ATIRAR' },
+    hatchet: { id: 'hatchet', name: 'Machados', actionLabel: 'LANÇAR' },
+    arrow: { id: 'arrow', name: 'Flechas', actionLabel: 'FLECHAR' }
+  };
+
+  const ARENA_STAGES = [
+    {
+      id: 1,
+      shortName: 'Arena 1/5',
+      title: 'Arena 1: Sertão Dourado',
+      icon: '\uD83C\uDF35',
+      biome: 'sertao',
+      targetGalos: 12,
+      maxAliens: 2,
+      alienSpawnInterval: 4.8,
+      bossId: 'avestruz',
+      bossName: 'AVESTRUZ TURBO',
+      bossHp: 34,
+      theme: {
+        grassInner: '#d4ab59',
+        grassMid: '#b88b3b',
+        grassOuter: '#8c6422',
+        patchLight: 'rgba(247, 214, 130, 0.22)',
+        patchDark: 'rgba(112, 74, 20, 0.18)',
+        pathOuter: 'rgba(120, 76, 30, 0.42)',
+        pathInner: 'rgba(214, 165, 96, 0.55)',
+        dirtDark: 'rgba(128, 82, 34, 0.45)',
+        dirtMid: '#c48d46',
+        dirtLight: 'rgba(237, 198, 133, 0.55)',
+        tuftA: '#e3c15f',
+        tuftB: '#7a8c2b',
+        waterTop: '#45c4d6',
+        waterMid: '#2ca0b8',
+        waterBot: '#1d758c',
+        bankColor: '#deb471',
+        fenceTop: '#c28346',
+        fenceMid: '#965e2a',
+        fenceBot: '#6b3e16',
+        postTop: '#d69d63',
+        dockTop: 'rgba(74, 48, 16, 0.42)',
+        dockBot: 'rgba(46, 29, 9, 0.78)'
+      }
+    },
+    {
+      id: 2,
+      shortName: 'Arena 2/5',
+      title: 'Arena 2: Serra Rochosa',
+      icon: '\u26F0\uFE0F',
+      biome: 'serra',
+      targetGalos: 16,
+      maxAliens: 3,
+      alienSpawnInterval: 4.3,
+      bossId: 'cabra',
+      bossName: 'CABRA DA SERRA',
+      bossHp: 44,
+      theme: {
+        grassInner: '#6e9968',
+        grassMid: '#527a52',
+        grassOuter: '#3a593e',
+        patchLight: 'rgba(164, 206, 152, 0.18)',
+        patchDark: 'rgba(32, 54, 38, 0.18)',
+        pathOuter: 'rgba(84, 90, 96, 0.42)',
+        pathInner: 'rgba(136, 144, 152, 0.50)',
+        dirtDark: 'rgba(74, 80, 88, 0.48)',
+        dirtMid: '#7d858c',
+        dirtLight: 'rgba(154, 163, 171, 0.58)',
+        tuftA: '#b8c488',
+        tuftB: '#355e3c',
+        waterTop: '#4ec2e8',
+        waterMid: '#2c8eb8',
+        waterBot: '#1f6487',
+        bankColor: '#98a19a',
+        fenceTop: '#8f7d6c',
+        fenceMid: '#78685a',
+        fenceBot: '#4f4339',
+        postTop: '#ab9886',
+        dockTop: 'rgba(34, 48, 38, 0.44)',
+        dockBot: 'rgba(20, 30, 24, 0.78)'
+      }
+    },
+    {
+      id: 3,
+      shortName: 'Arena 3/5',
+      title: 'Arena 3: Pico Nevado',
+      icon: '\u2744\uFE0F',
+      biome: 'neve',
+      targetGalos: 20,
+      maxAliens: 3,
+      alienSpawnInterval: 3.9,
+      bossId: 'aguia',
+      bossName: 'ÁGUIA IMPERIAL',
+      bossHp: 54,
+      theme: {
+        grassInner: '#eef7fc',
+        grassMid: '#d3e6f2',
+        grassOuter: '#aac7db',
+        patchLight: 'rgba(255, 255, 255, 0.42)',
+        patchDark: 'rgba(140, 178, 206, 0.22)',
+        pathOuter: 'rgba(148, 184, 212, 0.45)',
+        pathInner: 'rgba(218, 238, 250, 0.65)',
+        dirtDark: 'rgba(140, 178, 206, 0.42)',
+        dirtMid: '#b8d7eb',
+        dirtLight: 'rgba(223, 239, 250, 0.72)',
+        tuftA: '#c4e0f2',
+        tuftB: '#6a96b8',
+        waterTop: '#6cd8ff',
+        waterMid: '#39a0d1',
+        waterBot: '#21719e',
+        bankColor: '#c9e3f2',
+        fenceTop: '#9c785c',
+        fenceMid: '#85634a',
+        fenceBot: '#573e2c',
+        postTop: '#d4b8a0',
+        dockTop: 'rgba(54, 84, 112, 0.36)',
+        dockBot: 'rgba(32, 54, 78, 0.74)'
+      }
+    },
+    {
+      id: 4,
+      shortName: 'Arena 4/5',
+      title: 'Arena 4: Floresta Sombria',
+      icon: '\uD83C\uDF19',
+      biome: 'noite',
+      targetGalos: 25,
+      maxAliens: 4,
+      alienSpawnInterval: 3.5,
+      bossId: 'lobo',
+      bossName: 'LOBO ALFA DA NOITE',
+      bossHp: 66,
+      theme: {
+        grassInner: '#335c54',
+        grassMid: '#244540',
+        grassOuter: '#172e2c',
+        patchLight: 'rgba(84, 158, 138, 0.16)',
+        patchDark: 'rgba(10, 22, 24, 0.28)',
+        pathOuter: 'rgba(46, 36, 32, 0.48)',
+        pathInner: 'rgba(84, 72, 62, 0.52)',
+        dirtDark: 'rgba(42, 34, 30, 0.56)',
+        dirtMid: '#473c35',
+        dirtLight: 'rgba(94, 80, 70, 0.55)',
+        tuftA: '#5f8a78',
+        tuftB: '#234a3e',
+        waterTop: '#3b78a8',
+        waterMid: '#265a87',
+        waterBot: '#20486e',
+        bankColor: '#5c524a',
+        fenceTop: '#7a5842',
+        fenceMid: '#614533',
+        fenceBot: '#3b281c',
+        postTop: '#9c7860',
+        dockTop: 'rgba(12, 24, 26, 0.52)',
+        dockBot: 'rgba(6, 14, 18, 0.84)'
+      }
+    },
+    {
+      id: 5,
+      shortName: 'Arena 5/5',
+      title: 'Arena 5: Selva Alienígena',
+      icon: '\uD83D\uDC7D',
+      biome: 'alien',
+      targetGalos: 30,
+      maxAliens: 4,
+      alienSpawnInterval: 3.2,
+      bossId: 'tigre',
+      bossName: 'TIGRE REAL SUPREMO',
+      bossHp: 82,
+      theme: {
+        grassInner: '#328a52',
+        grassMid: '#22693e',
+        grassOuter: '#16472b',
+        patchLight: 'rgba(82, 232, 165, 0.16)',
+        patchDark: 'rgba(20, 14, 48, 0.24)',
+        pathOuter: 'rgba(66, 36, 102, 0.45)',
+        pathInner: 'rgba(122, 74, 178, 0.48)',
+        dirtDark: 'rgba(64, 32, 98, 0.52)',
+        dirtMid: '#6b3fa0',
+        dirtLight: 'rgba(136, 84, 194, 0.55)',
+        tuftA: '#52e89d',
+        tuftB: '#7a3ec9',
+        waterTop: '#28e8c8',
+        waterMid: '#1bb8aa',
+        waterBot: '#169c94',
+        bankColor: '#6d508f',
+        fenceTop: '#9964c9',
+        fenceMid: '#7a4ca6',
+        fenceBot: '#4a296e',
+        postTop: '#ba8ee6',
+        dockTop: 'rgba(26, 14, 48, 0.52)',
+        dockBot: 'rgba(14, 8, 30, 0.84)'
+      }
+    }
+  ];
+
+  let gameMode = 'free'; // 'free' | 'arena'
+  let selectedArenaIndex = 0;
+  let selectedArenaWeapon = 'gun'; // 'gun' | 'hatchet' | 'arrow'
+  let arenaUnlocked = 1; // 1..5
+  let arenaStars = [0, 0, 0, 0, 0];
+
+  const arenaRun = {
+    active: false,
+    stageIndex: 0,
+    caught: 0,
+    target: 12,
+    phase: 'collect', // 'collect' | 'boss_intro' | 'boss' | 'done'
+    phaseTimer: 0,
+    bannerTimer: 0,
+    alienSpawnTimer: 1.8,
+    heartSpawnTimer: 4.8,
+    outcome: null
+  };
+
+  function getActiveWeapon() {
+    if (gameMode === 'arena' && isAdminMode && WEAPONS[selectedArenaWeapon]) {
+      return selectedArenaWeapon;
+    }
+    if (selectedCharId === 'rango') return 'gun';
+    if (selectedCharId === 'rancho') return 'hatchet';
+    if (gameMode === 'arena') return selectedArenaWeapon;
+    return 'melee';
+  }
+
+  function syncActionLabel() {
+    if (!catchBtnInner) return;
+    const weapon = getActiveWeapon();
+    if (WEAPONS[weapon]) {
+      catchBtnInner.textContent = WEAPONS[weapon].actionLabel;
+    } else {
+      catchBtnInner.textContent = 'PEGAR';
+    }
+  }
+
+  function getArenaScoreText() {
+    if (arenaRun.phase === 'boss' || arenaRun.phase === 'boss_intro') {
+      return '\u2694\uFE0F CHEFÃO!';
+    }
+    return `Galos: ${arenaRun.caught}/${arenaRun.target}`;
+  }
+
+  function getCurrentTheme() {
+    if (gameMode !== 'arena' || !arenaRun.active) return null;
+    const st = ARENA_STAGES[arenaRun.stageIndex];
+    return st ? st.theme : null;
+  }
+
+  function saveArenaProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY_ARENA, String(arenaUnlocked));
+      localStorage.setItem(STORAGE_KEY_ARENA_STARS, JSON.stringify(arenaStars));
+      localStorage.setItem(STORAGE_KEY_WEAPON, selectedArenaWeapon);
+    } catch (_) {}
+  }
 
   const ADMIN_DIGEST = '111029148-653359040';
 
@@ -384,6 +680,34 @@
         selectedCharId = savedChar;
       }
 
+      const savedArena = localStorage.getItem(STORAGE_KEY_ARENA);
+      if (savedArena !== null) {
+        const parsedArena = parseInt(savedArena, 10);
+        if (!Number.isNaN(parsedArena)) {
+          arenaUnlocked = clamp(parsedArena, 1, ARENA_STAGES.length);
+        }
+      }
+
+      const savedStars = localStorage.getItem(STORAGE_KEY_ARENA_STARS);
+      if (savedStars) {
+        const parsedStars = JSON.parse(savedStars);
+        if (Array.isArray(parsedStars)) {
+          arenaStars = ARENA_STAGES.map((_, idx) => clamp(parseInt(parsedStars[idx], 10) || 0, 0, 3));
+        }
+      }
+
+      const savedWeapon = localStorage.getItem(STORAGE_KEY_WEAPON);
+      if (savedWeapon && WEAPONS[savedWeapon]) {
+        selectedArenaWeapon = savedWeapon;
+      }
+
+      if (sessionStorage.getItem(STORAGE_KEY_ADMIN_SESSION) === '1') {
+        setAdminMode(true);
+        if (sessionStorage.getItem(STORAGE_KEY_ADMIN_INVINCIBLE) === '1') {
+          setAdminInvincible(true);
+        }
+      }
+
       const savedRank = localStorage.getItem(STORAGE_KEY_RANK);
       if (savedRank) {
         const parsedRank = JSON.parse(savedRank);
@@ -568,23 +892,71 @@
     updateScoreUI(false, false);
   }
 
+  function syncAdminButtonsUI() {
+    if (adminBtn) {
+      adminBtn.classList.toggle('is-admin-on', isAdminMode);
+      adminBtn.textContent = isAdminMode
+        ? (isAdminInvincible ? '\uD83D\uDEE1\uFE0F Admin: Invencível' : '\uD83D\uDD13 Painel Admin')
+        : '\uD83D\uDD12 Admin';
+    }
+    if (adminInvincibleBtn) {
+      adminInvincibleBtn.classList.toggle('is-on', isAdminInvincible);
+      adminInvincibleBtn.setAttribute('aria-pressed', isAdminInvincible ? 'true' : 'false');
+    }
+    if (adminInvincibleState) {
+      adminInvincibleState.textContent = isAdminInvincible ? 'ATIVADO' : 'DESATIVADO';
+    }
+    if (invincibleHudBadge) {
+      invincibleHudBadge.classList.toggle('hidden', !(isAdminMode && isAdminInvincible));
+    }
+  }
+
+  function setAdminInvincible(active) {
+    isAdminInvincible = Boolean(active && isAdminMode);
+    if (isAdminInvincible) {
+      player.slowTimer = 0;
+      player.stunTimer = 0;
+    }
+    try {
+      sessionStorage.setItem(STORAGE_KEY_ADMIN_INVINCIBLE, isAdminInvincible ? '1' : '0');
+    } catch (_) {}
+    syncAdminButtonsUI();
+  }
+
   function setAdminMode(active) {
     isAdminMode = Boolean(active);
-    adminBtn.classList.toggle('is-admin-on', isAdminMode);
-    adminBtn.textContent = isAdminMode ? '\uD83D\uDD13 Sair Admin' : '\uD83D\uDD12 Admin';
+    if (!isAdminMode) {
+      isAdminInvincible = false;
+    }
+    try {
+      sessionStorage.setItem(STORAGE_KEY_ADMIN_SESSION, isAdminMode ? '1' : '0');
+      if (!isAdminMode) {
+        sessionStorage.setItem(STORAGE_KEY_ADMIN_INVINCIBLE, '0');
+      }
+    } catch (_) {}
+    syncAdminButtonsUI();
     renderRankList();
+    if (arenaSelectModal && !arenaSelectModal.classList.contains('hidden')) {
+      renderArenaSelectCards();
+      syncArenaWeaponGroup();
+    }
   }
 
   function openAdminModal() {
     if (isAdminMode) {
       SoundFX.unlock();
       SoundFX.playWoodClick();
-      setAdminMode(false);
+      if (adminLoginForm) adminLoginForm.classList.add('hidden');
+      if (adminControlsPanel) adminControlsPanel.classList.remove('hidden');
+      syncAdminButtonsUI();
+      adminModal.classList.remove('hidden');
       return;
     }
     adminErrorMsg.classList.add('hidden');
     adminUserInput.value = '';
     adminPassInput.value = '';
+    if (adminLoginForm) adminLoginForm.classList.remove('hidden');
+    if (adminControlsPanel) adminControlsPanel.classList.add('hidden');
     adminModal.classList.remove('hidden');
     setTimeout(() => adminUserInput.focus(), 40);
   }
@@ -601,8 +973,10 @@
     if (computeAdminDigest(user, pass) === ADMIN_DIGEST) {
       SoundFX.unlock();
       SoundFX.playWoodClick();
-      closeAdminModal();
       setAdminMode(true);
+      if (adminLoginForm) adminLoginForm.classList.add('hidden');
+      if (adminControlsPanel) adminControlsPanel.classList.remove('hidden');
+      syncAdminButtonsUI();
     } else {
       SoundFX.unlock();
       SoundFX.playErrorKnock();
@@ -631,9 +1005,12 @@
 
     activeFarmerDisplay.textContent = CHARACTERS[charId].name;
     specialBtnLabel.textContent = CHARACTERS[charId].specialShort;
-    if (catchBtnInner) {
-      catchBtnInner.textContent = CHARACTERS[charId].actionLabel || 'PEGAR';
+    if (charId === 'rango') {
+      selectedArenaWeapon = 'gun';
+    } else if (charId === 'rancho') {
+      selectedArenaWeapon = 'hatchet';
     }
+    syncActionLabel();
 
     try {
       localStorage.setItem(STORAGE_KEY_CHAR, charId);
@@ -653,7 +1030,9 @@
   }
 
   function updateScoreUI(animateScore = false, animateRecord = false) {
-    scoreDisplay.textContent = `Pontos: ${score}`;
+    scoreDisplay.textContent = gameMode === 'arena' && arenaRun.active
+      ? getArenaScoreText()
+      : `Pontos: ${score}`;
 
     // Exibe o nome da última pessoa que mais pegou galos e a quantidade ex: "Matheus" "33 galos"
     if (highScore > 0 && recordHolderName) {
@@ -1635,6 +2014,196 @@
       osc.stop(now + 0.16);
     }
 
+    // ---- Utilitários de síntese para os sons do Modo Arena ----
+    function tone(c, type, f0, f1, dur, vol, delay = 0) {
+      const now = c.currentTime + 0.005 + delay;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f0, now);
+      if (f1 && f1 !== f0) osc.frequency.exponentialRampToValueAtTime(f1, now + dur);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + Math.min(0.02, dur * 0.3));
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+      return osc;
+    }
+
+    function noiseBurst(c, filterType, f0, f1, q, dur, vol, delay = 0) {
+      if (!noiseBuffer) return;
+      const now = c.currentTime + 0.005 + delay;
+      const src = c.createBufferSource();
+      src.buffer = noiseBuffer;
+      const flt = c.createBiquadFilter();
+      flt.type = filterType;
+      flt.Q.value = q;
+      flt.frequency.setValueAtTime(f0, now);
+      if (f1 && f1 !== f0) flt.frequency.exponentialRampToValueAtTime(f1, now + dur);
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + Math.min(0.03, dur * 0.3));
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(flt);
+      flt.connect(gain);
+      gain.connect(masterGain);
+      src.start(now);
+      src.stop(now + dur + 0.03);
+    }
+
+    function vibratoTone(c, type, f0, f1, dur, vol, rate, depth) {
+      const now = c.currentTime + 0.005;
+      const osc = c.createOscillator();
+      const lfo = c.createOscillator();
+      const lfoGain = c.createGain();
+      const gain = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f0, now);
+      osc.frequency.linearRampToValueAtTime(f1, now + dur * 0.7);
+      lfo.frequency.value = rate;
+      lfoGain.gain.value = depth;
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.06);
+      gain.gain.setValueAtTime(vol * 0.85, now + dur * 0.75);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      lfo.start(now);
+      osc.stop(now + dur + 0.03);
+      lfo.stop(now + dur + 0.03);
+    }
+
+    // Disparo do arco: corda vibrando + flecha cortando o ar
+    function playArrowShot() {
+      const c = getReadyContext();
+      if (!c) return;
+      tone(c, 'triangle', 620, 170, 0.13, 0.17);
+      noiseBurst(c, 'highpass', 3200, 1400, 0.8, 0.11, 0.12);
+    }
+
+    // ET atingido: zap elétrico curto
+    function playEtHit() {
+      const c = getReadyContext();
+      if (!c) return;
+      tone(c, 'square', 900 + Math.random() * 120, 420, 0.07, 0.09);
+    }
+
+    // ET derrotado: estouro gosmento descendo
+    function playEtDefeat() {
+      const c = getReadyContext();
+      if (!c) return;
+      tone(c, 'sine', 720, 120, 0.3, 0.18);
+      noiseBurst(c, 'bandpass', 1300, 260, 1.4, 0.22, 0.15);
+    }
+
+    // Jogador perdeu vida
+    function playPlayerHurt() {
+      const c = getReadyContext();
+      if (!c) return;
+      tone(c, 'sawtooth', 320, 110, 0.26, 0.2);
+      tone(c, 'sine', 190, 85, 0.28, 0.2);
+    }
+
+    // Pegou coração de vida
+    function playHeartPickup() {
+      const c = getReadyContext();
+      if (!c) return;
+      tone(c, 'sine', 660, 660, 0.12, 0.15);
+      tone(c, 'sine', 880, 880, 0.12, 0.15, 0.08);
+      tone(c, 'triangle', 1320, 1320, 0.18, 0.13, 0.16);
+    }
+
+    // ET teleportando para a arena
+    function playTeleport() {
+      const c = getReadyContext();
+      if (!c) return;
+      tone(c, 'sine', 240, 1250, 0.26, 0.11);
+      tone(c, 'triangle', 480, 1900, 0.22, 0.06, 0.04);
+    }
+
+    // Chefão atingido: pancada abafada
+    function playBossHit() {
+      const c = getReadyContext();
+      if (!c) return;
+      noiseBurst(c, 'lowpass', 700, 200, 0.9, 0.12, 0.2);
+      tone(c, 'sine', 170, 70, 0.12, 0.18);
+    }
+
+    // Pancada no chão (pulo da cabra, bote do tigre, avestruz batendo na cerca)
+    function playBossSlam() {
+      const c = getReadyContext();
+      if (!c) return;
+      noiseBurst(c, 'lowpass', 320, 80, 0.8, 0.5, 0.34);
+      tone(c, 'sine', 95, 40, 0.45, 0.3);
+    }
+
+    // Grito/rugido exclusivo de cada chefão
+    function playBossRoar(type) {
+      const c = getReadyContext();
+      if (!c) return;
+      if (type === 'avestruz') {
+        tone(c, 'square', 270, 190, 0.18, 0.13);
+        tone(c, 'square', 300, 200, 0.2, 0.13, 0.22);
+        noiseBurst(c, 'bandpass', 900, 500, 2, 0.3, 0.08);
+      } else if (type === 'cabra') {
+        vibratoTone(c, 'sawtooth', 430, 360, 0.7, 0.13, 17, 45);
+      } else if (type === 'aguia') {
+        tone(c, 'sawtooth', 1900, 2600, 0.18, 0.09);
+        tone(c, 'sawtooth', 2600, 1300, 0.45, 0.1, 0.16);
+        noiseBurst(c, 'highpass', 4000, 2200, 1, 0.5, 0.06);
+      } else if (type === 'lobo') {
+        vibratoTone(c, 'sine', 300, 640, 1.5, 0.2, 5.5, 14);
+        vibratoTone(c, 'triangle', 600, 1250, 1.4, 0.05, 5.5, 26);
+      } else {
+        noiseBurst(c, 'lowpass', 460, 110, 0.7, 1.2, 0.36);
+        tone(c, 'sawtooth', 120, 68, 1.1, 0.2);
+        tone(c, 'square', 82, 55, 1.0, 0.08);
+      }
+    }
+
+    // Fanfarra de arena concluída
+    function playStageFanfare() {
+      const c = getReadyContext();
+      if (!c) return;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        tone(c, 'triangle', f, f, i === 3 ? 0.5 : 0.16, 0.18, i * 0.12);
+      });
+      tone(c, 'sine', 1318.5, 1318.5, 0.45, 0.1, 0.48);
+    }
+
+    // Derrota (vida acabou)
+    function playGameOver() {
+      const c = getReadyContext();
+      if (!c) return;
+      [440, 370, 311, 233].forEach((f, i) => {
+        tone(c, 'sawtooth', f, f * 0.97, i === 3 ? 0.6 : 0.24, 0.12, i * 0.22);
+      });
+    }
+
+    // Oinc oinc do porco
+    function playPigOink() {
+      const c = getReadyContext();
+      if (!c) return;
+      tone(c, 'square', 470, 340, 0.1, 0.12);
+      noiseBurst(c, 'bandpass', 900, 600, 3, 0.1, 0.08);
+      tone(c, 'square', 560, 390, 0.12, 0.12, 0.14);
+      noiseBurst(c, 'bandpass', 1000, 620, 3, 0.12, 0.08, 0.14);
+    }
+
+    // Escudo do porco empurrando/bloqueando
+    function playShieldBump() {
+      const c = getReadyContext();
+      if (!c) return;
+      tone(c, 'sine', 220, 560, 0.15, 0.2);
+      tone(c, 'triangle', 880, 1320, 0.12, 0.08, 0.03);
+      noiseBurst(c, 'bandpass', 900, 1500, 2, 0.09, 0.08);
+    }
+
     syncMuteUI();
 
     return {
@@ -1660,6 +2229,19 @@
       playWindGust,
       playArmyGunShot,
       playHatchetThrow,
+      playArrowShot,
+      playEtHit,
+      playEtDefeat,
+      playPlayerHurt,
+      playHeartPickup,
+      playTeleport,
+      playBossHit,
+      playBossSlam,
+      playBossRoar,
+      playStageFanfare,
+      playGameOver,
+      playPigOink,
+      playShieldBump,
       setRainIntensity,
       playUfoEnter,
       playUfoBeam,
@@ -1868,6 +2450,8 @@
     groundCache.height = Math.max(1, Math.round(h * dpr));
 
     groundCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const theme = getCurrentTheme();
+    const biome = gameMode === 'arena' && arenaRun.active ? ARENA_STAGES[arenaRun.stageIndex].biome : null;
 
     const bgGrad = groundCtx.createRadialGradient(
       w * 0.46,
@@ -1877,14 +2461,14 @@
       h * 0.5,
       Math.max(w, h) * 0.82
     );
-    bgGrad.addColorStop(0, '#6bb441');
-    bgGrad.addColorStop(0.55, '#559932');
-    bgGrad.addColorStop(1, '#3f7823');
+    bgGrad.addColorStop(0, theme ? theme.grassInner : '#6bb441');
+    bgGrad.addColorStop(0.55, theme ? theme.grassMid : '#559932');
+    bgGrad.addColorStop(1, theme ? theme.grassOuter : '#3f7823');
     groundCtx.fillStyle = bgGrad;
     groundCtx.fillRect(0, 0, w, h);
 
     groundCtx.save();
-    groundCtx.fillStyle = 'rgba(255, 246, 195, 0.036)';
+    groundCtx.fillStyle = biome === 'noite' ? 'rgba(130, 210, 255, 0.025)' : 'rgba(255, 246, 195, 0.036)';
     const stripeStep = 38 * u;
     for (let x = -h; x < w + h; x += stripeStep * 2) {
       groundCtx.beginPath();
@@ -1902,8 +2486,8 @@
       groundCtx.translate(gp.nx * w, gp.ny * h);
       groundCtx.rotate(gp.rot);
       groundCtx.fillStyle = gp.light
-        ? 'rgba(144, 218, 82, 0.16)'
-        : 'rgba(42, 96, 20, 0.14)';
+        ? (theme ? theme.patchLight : 'rgba(144, 218, 82, 0.16)')
+        : (theme ? theme.patchDark : 'rgba(42, 96, 20, 0.14)');
       groundCtx.beginPath();
       groundCtx.ellipse(0, 0, gp.rx * w, gp.ry * h, 0, 0, TAU);
       groundCtx.fill();
@@ -1920,7 +2504,7 @@
     // Trilha curva de terra batida
     groundCtx.save();
     groundCtx.lineCap = 'round';
-    groundCtx.strokeStyle = 'rgba(136, 91, 46, 0.35)';
+    groundCtx.strokeStyle = theme ? theme.pathOuter : 'rgba(136, 91, 46, 0.35)';
     groundCtx.lineWidth = 32 * u;
     groundCtx.beginPath();
     groundCtx.moveTo(fL + fW * 0.18, fT + 22 * u);
@@ -1931,7 +2515,7 @@
     );
     groundCtx.stroke();
 
-    groundCtx.strokeStyle = 'rgba(188, 136, 82, 0.48)';
+    groundCtx.strokeStyle = theme ? theme.pathInner : 'rgba(188, 136, 82, 0.48)';
     groundCtx.lineWidth = 22 * u;
     groundCtx.stroke();
 
@@ -1963,7 +2547,7 @@
       const sx = dp.scaleX * u;
       const sy = dp.scaleY * u;
 
-      groundCtx.fillStyle = 'rgba(132, 89, 46, 0.42)';
+      groundCtx.fillStyle = theme ? theme.dirtDark : 'rgba(132, 89, 46, 0.42)';
       dp.lobes.forEach((lobe) => {
         const lx = cx + Math.cos(lobe.ang) * sx * lobe.dist;
         const ly = cy + Math.sin(lobe.ang) * sy * lobe.dist;
@@ -1972,7 +2556,7 @@
         groundCtx.fill();
       });
 
-      groundCtx.fillStyle = '#b6814c';
+      groundCtx.fillStyle = theme ? theme.dirtMid : '#b6814c';
       dp.lobes.forEach((lobe) => {
         const lx = cx + Math.cos(lobe.ang) * sx * lobe.dist * 0.9;
         const ly = cy + Math.sin(lobe.ang) * sy * lobe.dist * 0.9;
@@ -1981,7 +2565,7 @@
         groundCtx.fill();
       });
 
-      groundCtx.fillStyle = 'rgba(214, 169, 115, 0.55)';
+      groundCtx.fillStyle = theme ? theme.dirtLight : 'rgba(214, 169, 115, 0.55)';
       groundCtx.beginPath();
       groundCtx.ellipse(cx, cy, sx * 0.45, sy * 0.42, 0.2, 0, TAU);
       groundCtx.fill();
@@ -2015,7 +2599,9 @@
       groundCtx.save();
       groundCtx.translate(tx, ty);
       groundCtx.rotate(tf.tilt);
-      groundCtx.strokeStyle = tf.straw ? '#d9b559' : '#356b1c';
+      groundCtx.strokeStyle = tf.straw
+        ? (theme ? theme.tuftA : '#d9b559')
+        : (theme ? theme.tuftB : '#356b1c');
       groundCtx.lineWidth = 1.9 * u;
       groundCtx.lineCap = 'round';
 
@@ -2054,22 +2640,250 @@
       groundCtx.restore();
     });
 
-    drawFarmCornerProps(groundCtx, fL, fT, fR, fB, u);
-    drawRiverBaseAndBridge(groundCtx, fL, fR, u);
-    drawWoodenFences(groundCtx, fL, fT, fR, fB, u);
+    if (biome) {
+      drawBiomeProps(groundCtx, biome, fL, fT, fR, fB, u);
+    } else {
+      drawFarmCornerProps(groundCtx, fL, fT, fR, fB, u);
+    }
+    drawRiverBaseAndBridge(groundCtx, fL, fR, u, theme, biome);
+    drawWoodenFences(groundCtx, fL, fT, fR, fB, u, theme);
 
     // Faixa rústica abaixo da cerca inferior reservada para os controles no celular
     if (h - fB > 18) {
       const dockGrad = groundCtx.createLinearGradient(0, fB + 4 * u, 0, h);
-      dockGrad.addColorStop(0, 'rgba(26, 52, 14, 0.36)');
-      dockGrad.addColorStop(0.28, 'rgba(30, 58, 18, 0.56)');
-      dockGrad.addColorStop(1, 'rgba(22, 42, 13, 0.72)');
+      dockGrad.addColorStop(0, theme ? theme.dockTop : 'rgba(26, 52, 14, 0.36)');
+      dockGrad.addColorStop(0.28, theme ? theme.dockTop : 'rgba(30, 58, 18, 0.56)');
+      dockGrad.addColorStop(1, theme ? theme.dockBot : 'rgba(22, 42, 13, 0.72)');
       groundCtx.fillStyle = dockGrad;
       groundCtx.fillRect(0, fB + 4 * u, w, h - (fB + 4 * u));
     }
   }
 
-  function drawRiverBaseAndBridge(g, fL, fR, u) {
+  function drawBiomeProps(g, biome, fL, fT, fR, fB, u) {
+    const fW = fR - fL;
+    const landH = Math.max(80 * u, arena.landMaxY - fT);
+
+    if (biome === 'sertao') {
+      // Cactos Mandacaru e pedras quentes do Sertão Dourado
+      const spots = [
+        [fL + 26 * u, fT + 30 * u, 1.05],
+        [fR - 28 * u, fT + 28 * u, 0.95],
+        [fL + 24 * u, fT + landH * 0.72, 0.85],
+        [fR - 24 * u, fT + landH * 0.68, 0.9],
+        [fL + fW * 0.52, fT + 22 * u, 0.8]
+      ];
+      spots.forEach(([cx, cy, sc]) => {
+        const s = sc * u;
+        g.save();
+        g.translate(cx, cy);
+        g.fillStyle = 'rgba(72, 45, 14, 0.28)';
+        g.beginPath();
+        g.ellipse(2 * s, 9 * s, 11 * s, 5 * s, 0, 0, TAU);
+        g.fill();
+
+        g.fillStyle = '#4f9c38';
+        g.strokeStyle = '#255218';
+        g.lineWidth = 1.6 * s;
+        // Braços laterais
+        g.beginPath();
+        g.roundRect(-12 * s, -9 * s, 8 * s, 5 * s, 2.5 * s);
+        g.roundRect(-12 * s, -16 * s, 5 * s, 10 * s, 2.5 * s);
+        g.roundRect(4 * s, -12 * s, 8 * s, 5 * s, 2.5 * s);
+        g.roundRect(7 * s, -19 * s, 5 * s, 10 * s, 2.5 * s);
+        g.fill();
+        g.stroke();
+
+        // Tronco principal do cacto
+        g.fillStyle = '#5eb842';
+        g.beginPath();
+        g.roundRect(-4.5 * s, -22 * s, 9 * s, 30 * s, 4.5 * s);
+        g.fill();
+        g.stroke();
+
+        // Florzinha rosada no topo do cacto
+        g.fillStyle = '#ff7eb6';
+        g.beginPath();
+        g.arc(0, -23 * s, 2.8 * s, 0, TAU);
+        g.fill();
+        g.restore();
+      });
+    } else if (biome === 'serra') {
+      // Pedras de granito com musgo e pinheiros alpinos nos cantos
+      const rocks = [
+        [fL + 30 * u, fT + 26 * u, 1.1],
+        [fR - 32 * u, fT + 28 * u, 1.0],
+        [fL + fW * 0.45, fT + 20 * u, 0.85],
+        [fR - 26 * u, fT + landH * 0.72, 0.9]
+      ];
+      rocks.forEach(([rx, ry, sc]) => {
+        const s = sc * u;
+        g.save();
+        g.translate(rx, ry);
+        g.fillStyle = 'rgba(18, 28, 22, 0.30)';
+        g.beginPath();
+        g.ellipse(3 * s, 5 * s, 16 * s, 8 * s, 0, 0, TAU);
+        g.fill();
+        g.fillStyle = '#7e878f';
+        g.strokeStyle = '#3b4248';
+        g.lineWidth = 1.6 * s;
+        g.beginPath();
+        g.ellipse(-3 * s, 0, 12 * s, 8 * s, -0.2, 0, TAU);
+        g.ellipse(7 * s, 2 * s, 8 * s, 6 * s, 0.25, 0, TAU);
+        g.fill();
+        g.stroke();
+        // Musgo verde sobre a pedra
+        g.fillStyle = '#569c48';
+        g.beginPath();
+        g.ellipse(-4 * s, -4 * s, 6 * s, 2.8 * s, -0.2, 0, TAU);
+        g.fill();
+        g.restore();
+      });
+
+      [[fL + 20 * u, fT + landH * 0.68], [fR - 20 * u, fT + 56 * u]].forEach(([px, py]) => {
+        g.save();
+        g.translate(px, py);
+        g.fillStyle = 'rgba(15, 28, 18, 0.28)';
+        g.beginPath();
+        g.ellipse(0, 8 * u, 14 * u, 6 * u, 0, 0, TAU);
+        g.fill();
+        g.fillStyle = '#2d5c32';
+        g.strokeStyle = '#17361a';
+        g.lineWidth = 1.5 * u;
+        g.beginPath();
+        g.arc(0, -2 * u, 12 * u, 0, TAU);
+        g.fill();
+        g.stroke();
+        g.fillStyle = '#3d7a42';
+        g.beginPath();
+        g.arc(0, -6 * u, 8 * u, 0, TAU);
+        g.fill();
+        g.restore();
+      });
+    } else if (biome === 'neve') {
+      // Boneco de neve caipira com chapéu de palha e pinheiros nevados
+      const smX = fL + 30 * u;
+      const smY = fT + 28 * u;
+      g.save();
+      g.translate(smX, smY);
+      g.fillStyle = 'rgba(40, 75, 110, 0.26)';
+      g.beginPath();
+      g.ellipse(2 * u, 9 * u, 13 * u, 6 * u, 0, 0, TAU);
+      g.fill();
+      g.fillStyle = '#ffffff';
+      g.strokeStyle = '#8bb5d4';
+      g.lineWidth = 1.5 * u;
+      g.beginPath();
+      g.arc(0, 2 * u, 10 * u, 0, TAU);
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.arc(0, -8 * u, 7 * u, 0, TAU);
+      g.fill();
+      g.stroke();
+      // Cachecol vermelho + nariz de cenoura
+      g.fillStyle = '#e0342b';
+      g.fillRect(-6 * u, -3 * u, 12 * u, 3 * u);
+      g.fillStyle = '#ff8c24';
+      g.beginPath();
+      g.moveTo(0, -8 * u);
+      g.lineTo(8 * u, -6.5 * u);
+      g.lineTo(0, -5 * u);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#ebc163';
+      g.strokeStyle = '#7a5116';
+      g.beginPath();
+      g.ellipse(0, -14 * u, 11 * u, 3.2 * u, 0, 0, TAU);
+      g.fill();
+      g.stroke();
+      g.restore();
+
+      // Cristais de gelo e pinheiros cobertos de neve
+      [[fR - 28 * u, fT + 26 * u], [fL + 22 * u, fT + landH * 0.72], [fR - 22 * u, fT + landH * 0.70]].forEach(([px, py]) => {
+        g.save();
+        g.translate(px, py);
+        g.fillStyle = '#2d684f';
+        g.strokeStyle = '#183b2c';
+        g.lineWidth = 1.5 * u;
+        g.beginPath();
+        g.arc(0, 0, 11 * u, 0, TAU);
+        g.fill();
+        g.stroke();
+        g.fillStyle = '#f2fbff';
+        g.beginPath();
+        g.arc(0, -3 * u, 7.5 * u, 0, TAU);
+        g.fill();
+        g.restore();
+      });
+    } else if (biome === 'noite') {
+      // Cogumelos bioluminescentes da Floresta Sombria
+      const shrooms = [
+        [fL + 28 * u, fT + 28 * u, '#4cf2ff', 'rgba(76, 242, 255, 0.36)'],
+        [fR - 28 * u, fT + 26 * u, '#ff6be6', 'rgba(255, 107, 230, 0.36)'],
+        [fL + 24 * u, fT + landH * 0.72, '#8eff75', 'rgba(142, 255, 117, 0.36)'],
+        [fR - 24 * u, fT + landH * 0.70, '#4cf2ff', 'rgba(76, 242, 255, 0.36)']
+      ];
+      shrooms.forEach(([mx, my, col, glowRgba]) => {
+        g.save();
+        g.translate(mx, my);
+        const halo = g.createRadialGradient(0, 0, 2 * u, 0, 0, 22 * u);
+        halo.addColorStop(0, glowRgba);
+        halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        g.fillStyle = halo;
+        g.beginPath();
+        g.arc(0, 0, 22 * u, 0, TAU);
+        g.fill();
+
+        g.fillStyle = '#d4d8e0';
+        g.fillRect(-3 * u, -2 * u, 6 * u, 9 * u);
+        g.fillStyle = col;
+        g.strokeStyle = '#162836';
+        g.lineWidth = 1.5 * u;
+        g.beginPath();
+        g.ellipse(0, -4 * u, 11 * u, 6.5 * u, 0, Math.PI, TAU);
+        g.quadraticCurveTo(0, 0, -11 * u, -4 * u);
+        g.fill();
+        g.stroke();
+        g.fillStyle = '#ffffff';
+        g.beginPath();
+        g.arc(-4 * u, -6 * u, 1.6 * u, 0, TAU);
+        g.arc(3 * u, -7 * u, 1.3 * u, 0, TAU);
+        g.fill();
+        g.restore();
+      });
+    } else if (biome === 'alien') {
+      // Cristais roxos/ciano alienígenas e placas espaciais brilhantes
+      const crystals = [
+        [fL + 28 * u, fT + 26 * u, '#c56bff'],
+        [fR - 28 * u, fT + 26 * u, '#42ffe8'],
+        [fL + 24 * u, fT + landH * 0.72, '#42ffe8'],
+        [fR - 24 * u, fT + landH * 0.70, '#ff6be6']
+      ];
+      crystals.forEach(([cx, cy, col]) => {
+        g.save();
+        g.translate(cx, cy);
+        g.fillStyle = 'rgba(130, 255, 225, 0.18)';
+        g.beginPath();
+        g.arc(0, 0, 21 * u, 0, TAU);
+        g.fill();
+        g.fillStyle = col;
+        g.strokeStyle = '#251442';
+        g.lineWidth = 1.6 * u;
+        g.beginPath();
+        g.moveTo(-7 * u, 6 * u);
+        g.lineTo(-4 * u, -12 * u);
+        g.lineTo(1 * u, -5 * u);
+        g.lineTo(6 * u, -15 * u);
+        g.lineTo(10 * u, 6 * u);
+        g.closePath();
+        g.fill();
+        g.stroke();
+        g.restore();
+      });
+    }
+  }
+
+  function drawRiverBaseAndBridge(g, fL, fR, u, theme = null, biome = null) {
     const rTop = arena.riverTop;
     const rBot = arena.riverBottom;
     const rH = Math.max(24 * u, rBot - rTop);
@@ -2077,7 +2891,7 @@
 
     g.save();
     // Margem arenosa/barrenta superior e inferior do rio
-    g.fillStyle = '#c29963';
+    g.fillStyle = theme ? theme.bankColor : '#c29963';
     g.beginPath();
     g.moveTo(fL, rTop - 5 * u);
     for (let x = fL; x <= fR; x += 28 * u) {
@@ -2089,11 +2903,11 @@
     g.closePath();
     g.fill();
 
-    // Água azul-turquesa viva do rio da roça
+    // Água do rio adaptada ao bioma da arena
     const waterGrad = g.createLinearGradient(0, rTop, 0, rBot);
-    waterGrad.addColorStop(0, '#3ab0db');
-    waterGrad.addColorStop(0.45, '#258fc2');
-    waterGrad.addColorStop(1, '#1c6f9c');
+    waterGrad.addColorStop(0, theme ? theme.waterTop : '#3ab0db');
+    waterGrad.addColorStop(0.45, theme ? theme.waterMid : '#258fc2');
+    waterGrad.addColorStop(1, theme ? theme.waterBot : '#1c6f9c');
 
     g.fillStyle = waterGrad;
     g.beginPath();
@@ -2126,8 +2940,19 @@
       const lr = (6.8 + (idx % 2) * 1.6) * u;
       g.save();
       g.translate(lx, ly);
-      g.fillStyle = '#2d8f3b';
-      g.strokeStyle = '#1b5c25';
+      if (biome === 'neve') {
+        g.fillStyle = '#e8f8ff';
+        g.strokeStyle = '#92cbe6';
+        g.lineWidth = 1.2 * u;
+        g.beginPath();
+        g.ellipse(0, 0, lr * 1.15, lr * 0.72, 0.2, 0, TAU);
+        g.fill();
+        g.stroke();
+        g.restore();
+        return;
+      }
+      g.fillStyle = biome === 'alien' ? '#8538b8' : '#2d8f3b';
+      g.strokeStyle = biome === 'alien' ? '#431963' : '#1b5c25';
       g.lineWidth = 1 * u;
       g.beginPath();
       g.moveTo(0, 0);
@@ -2381,7 +3206,7 @@
     });
   }
 
-  function drawFenceRail(g, x, y, w, h, horizontal, u) {
+  function drawFenceRail(g, x, y, w, h, horizontal, u, theme = null) {
     g.fillStyle = 'rgba(22, 42, 10, 0.30)';
     g.beginPath();
     g.roundRect(x + 3 * u, y + 4 * u, w, h, 3 * u);
@@ -2390,12 +3215,12 @@
     const grad = horizontal
       ? g.createLinearGradient(x, y, x, y + h)
       : g.createLinearGradient(x, y, x + w, y);
-    grad.addColorStop(0, '#a86c3a');
-    grad.addColorStop(0.45, '#865025');
-    grad.addColorStop(1, '#613716');
+    grad.addColorStop(0, theme ? theme.fenceTop : '#a86c3a');
+    grad.addColorStop(0.45, theme ? theme.fenceMid : '#865025');
+    grad.addColorStop(1, theme ? theme.fenceBot : '#613716');
 
     g.fillStyle = grad;
-    g.strokeStyle = '#47260d';
+    g.strokeStyle = theme ? theme.fenceBot : '#47260d';
     g.lineWidth = 1.6 * u;
     g.beginPath();
     g.roundRect(x, y, w, h, 3 * u);
@@ -2415,21 +3240,21 @@
     g.stroke();
   }
 
-  function drawFencePost(g, cx, cy, radius, u) {
+  function drawFencePost(g, cx, cy, radius, u, theme = null) {
     g.fillStyle = 'rgba(18, 34, 8, 0.34)';
     g.beginPath();
     g.arc(cx + 3 * u, cy + 4 * u, radius * 1.05, 0, TAU);
     g.fill();
 
-    g.fillStyle = '#5c3416';
-    g.strokeStyle = '#3b1f0a';
+    g.fillStyle = theme ? theme.fenceBot : '#5c3416';
+    g.strokeStyle = '#2d1707';
     g.lineWidth = 1.6 * u;
     g.beginPath();
     g.arc(cx, cy, radius, 0, TAU);
     g.fill();
     g.stroke();
 
-    g.fillStyle = '#c48d56';
+    g.fillStyle = theme ? theme.postTop : '#c48d56';
     g.beginPath();
     g.arc(cx, cy - 0.6 * u, radius * 0.72, 0, TAU);
     g.fill();
@@ -2446,16 +3271,16 @@
     g.fill();
   }
 
-  function drawWoodenFences(g, fL, fT, fR, fB, u) {
+  function drawWoodenFences(g, fL, fT, fR, fB, u, theme = null) {
     const railThick = 8.5 * u;
     const postRadius = 7.8 * u;
     const fW = fR - fL;
     const fH = fB - fT;
 
-    drawFenceRail(g, fL, fT - railThick * 0.5, fW, railThick, true, u);
-    drawFenceRail(g, fL, fB - railThick * 0.5, fW, railThick, true, u);
-    drawFenceRail(g, fL - railThick * 0.5, fT, railThick, fH, false, u);
-    drawFenceRail(g, fR - railThick * 0.5, fT, railThick, fH, false, u);
+    drawFenceRail(g, fL, fT - railThick * 0.5, fW, railThick, true, u, theme);
+    drawFenceRail(g, fL, fB - railThick * 0.5, fW, railThick, true, u, theme);
+    drawFenceRail(g, fL - railThick * 0.5, fT, railThick, fH, false, u, theme);
+    drawFenceRail(g, fR - railThick * 0.5, fT, railThick, fH, false, u, theme);
 
     const targetSpacing = 54 * u;
     const countX = Math.max(3, Math.round(fW / targetSpacing));
@@ -2463,14 +3288,14 @@
 
     for (let i = 0; i <= countX; i++) {
       const px = fL + (i / countX) * fW;
-      drawFencePost(g, px, fT, postRadius, u);
-      drawFencePost(g, px, fB, postRadius, u);
+      drawFencePost(g, px, fT, postRadius, u, theme);
+      drawFencePost(g, px, fB, postRadius, u, theme);
     }
 
     for (let j = 1; j < countY; j++) {
       const py = fT + (j / countY) * fH;
-      drawFencePost(g, fL, py, postRadius, u);
-      drawFencePost(g, fR, py, postRadius, u);
+      drawFencePost(g, fL, py, postRadius, u, theme);
+      drawFencePost(g, fR, py, postRadius, u, theme);
     }
   }
 
@@ -2514,35 +3339,87 @@
     gunBurstLeft: 0,
     gunBurstTimer: 0,
     weaponRecoil: 0,
-    specialVolleyTimer: 0
+    specialVolleyTimer: 0,
+    // Sistema de vida e dano do Modo Arena
+    hp: 5,
+    maxHp: 5,
+    invulnTimer: 0,
+    invincibleFxCooldown: 0,
+    damageFlash: 0
   };
 
-  // Projéteis disparados pelo jogador (balas do Rango e machadinhos giratórios do Rancho)
+  // Projéteis disparados pelo jogador (balas, machadinhos e flechas)
   const playerProjectiles = [];
+  // Projéteis inimigos (orbes de gosma/energia, penas, pedras, garras)
+  const enemyProjectiles = [];
+  // ETs móveis das arenas
+  const arenaAliens = [];
+  let alienUidCounter = 1;
+  // Corações de vida dropados nas arenas
+  const heartPickups = [];
 
-  // Múltiplas galinhas/galos (limite de 3 no cenário) + múltiplos OVNIs
-  const MAX_BIRDS = 3;
+  // Animal para montar no pasto: Porco veloz com escudo que joga ETs para fora do mapa!
+  const wildPig = {
+    active: false,
+    spawnCooldown: 4.0,
+    dir: 1,
+    angle: 0,
+    targetAngle: 0,
+    wanderTimer: 0,
+    x: 0,
+    y: 0,
+    speed: 68,
+    trotPhase: 0,
+    radius: 19
+  };
+
+  // Chefão final de cada arena (Avestruz, Cabra, Águia, Lobo, Tigre)
+  const arenaBoss = {
+    active: false,
+    type: 'avestruz',
+    name: 'CHEFÃO',
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    z: 0,
+    facingX: -1,
+    radius: 26,
+    hp: 34,
+    maxHp: 34,
+    enraged: false,
+    hitFlash: 0,
+    pigHitCooldown: 0,
+    animPhase: 0,
+    state: 'chase',
+    stateTimer: 1.4,
+    subStep: 0,
+    chargeAngle: 0,
+    targetX: 0,
+    targetY: 0,
+    jumpStartX: 0,
+    jumpStartY: 0,
+    jumpDuration: 0.75,
+    jumpElapsed: 0
+  };
+
+  // Múltiplos galos no cenário (limite de 5) + múltiplos OVNIs
+  const MAX_BIRDS = 5;
   const birds = [];
   const ufos = [];
 
   const birdDirector = {
-    minTargetBirds: 1,
+    minTargetBirds: 2,
     multiBirdUnlocked: false,
     timeSinceLastCatch: 0,
     recentCatchTimes: []
   };
 
-  // Criatura do rio: de vez em quando passa 1 Jacaré ou 1 Capivara
-  const riverCreature = {
-    active: false,
-    type: 'jacare', // 'jacare' | 'capivara'
-    spawnCooldown: 7.0,
-    dir: 1,
-    x: 0,
-    y: 0,
-    speed: 62,
-    swimPhase: 0,
-    radius: 20
+  // Criaturas do rio: até 2 faixas com Jacaré e Capivara passando pela água continuamente
+  const riverCreatures = [];
+  const riverDirector = {
+    spawnCooldown: 2.8,
+    nextType: 'jacare'
   };
 
   // ET fixo na lateral jogando gosmas para provocar captura acidental
@@ -2674,7 +3551,12 @@
     arena.landMaxY = Math.max(arena.minY + 56 * u, arena.riverTop - 10 * u);
 
     player.radius = 16.5 * u;
-    riverCreature.radius = 20 * u;
+    wildPig.radius = 19 * u;
+    wildPig.speed = 68 * u;
+    riverCreatures.forEach((rc) => {
+      rc.radius = 20 * u;
+      rc.speed = (rc.type === 'capivara' ? 72 : 58) * u;
+    });
 
     renderGroundCache();
 
@@ -2708,10 +3590,11 @@
         }
       });
 
-      if (riverCreature.active) {
-        riverCreature.y = arena.riverY;
-        riverCreature.x = clamp(riverCreature.x, -60 * u, newW + 60 * u);
-      }
+      riverCreatures.forEach((rc) => {
+        const laneY = arena.riverTop + (arena.riverBottom - arena.riverTop) * (rc.laneRatio || 0.5);
+        rc.y = laneY;
+        rc.x = clamp(rc.x, -60 * u, newW + 60 * u);
+      });
 
       weather.tornadoes.forEach((tn) => {
         tn.x = clamp(remapX(tn.x), arena.minX + 30 * u, arena.maxX - 30 * u);
@@ -2750,6 +3633,35 @@
       playerProjectiles.forEach((pr) => {
         pr.x = clamp(remapX(pr.x), arena.fenceLeft, arena.fenceRight);
         pr.y = clamp(remapY(pr.y), arena.fenceTop, arena.fenceBottom);
+      });
+
+      if (wildPig.active) {
+        wildPig.x = clamp(remapX(wildPig.x), arena.minX + 26 * u, arena.maxX - 26 * u);
+        wildPig.y = clamp(remapY(wildPig.y), arena.minY + 30 * u, arena.landMaxY - 20 * u);
+      }
+
+      arenaAliens.forEach((et) => {
+        if (!et.flyingOut) {
+          et.x = clamp(remapX(et.x), arena.minX + 16 * u, arena.maxX - 16 * u);
+          et.y = clamp(remapY(et.y), arena.minY + 22 * u, arena.landMaxY - 14 * u);
+        }
+        et.radius = (et.variant === 'brute' ? 20 : 16) * u;
+      });
+
+      if (arenaBoss.active) {
+        arenaBoss.radius = (arenaBoss.type === 'tigre' ? 31 : 27) * u;
+        arenaBoss.x = clamp(remapX(arenaBoss.x), arena.minX + arenaBoss.radius, arena.maxX - arenaBoss.radius);
+        arenaBoss.y = clamp(remapY(arenaBoss.y), arena.minY + arenaBoss.radius, arena.landMaxY - arenaBoss.radius);
+      }
+
+      heartPickups.forEach((hpItem) => {
+        hpItem.x = clamp(remapX(hpItem.x), arena.minX + 20 * u, arena.maxX - 20 * u);
+        hpItem.y = clamp(remapY(hpItem.y), arena.minY + 20 * u, arena.landMaxY - 16 * u);
+      });
+
+      enemyProjectiles.forEach((ep) => {
+        ep.x = clamp(remapX(ep.x), arena.fenceLeft, arena.fenceRight);
+        ep.y = clamp(remapY(ep.y), arena.fenceTop, arena.fenceBottom);
       });
     }
 
@@ -3014,7 +3926,16 @@
   }
 
   window.addEventListener('keydown', (e) => {
-    if (!gameRunning) return;
+    if (!gameRunning) {
+      if (e.key === 'Escape') {
+        if (arenaSelectModal && !arenaSelectModal.classList.contains('hidden')) {
+          closeArenaSelectModal();
+        } else if (adminModal && !adminModal.classList.contains('hidden')) {
+          closeAdminModal();
+        }
+      }
+      return;
+    }
 
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -3225,17 +4146,20 @@
 
   function spawnFloatingText(x, y, text, fillColor = '#ffe45e', strokeColor = '#3d1e08') {
     const u = viewport.unit;
+    while (floatingTexts.length >= 2) {
+      floatingTexts.shift();
+    }
     const clampedX = clamp(x, arena.minX + 82 * u, arena.maxX - 82 * u);
     const clampedY = clamp(y, arena.minY + 42 * u, arena.maxY - 22 * u);
     floatingTexts.push({
       x: clampedX,
       y: clampedY,
-      vy: -48 * u,
+      vy: -38 * u,
       text,
       fillColor,
       strokeColor,
       life: 0,
-      maxLife: 1.15
+      maxLife: 0.80
     });
   }
 
@@ -3279,61 +4203,125 @@
     }
 
     if (selectedCharId === 'miguel') {
-      // Sr Miguel: Especial de Correr Rápido
+      // Sr Miguel: Especial de Correr Rápido (+ rajada da arma escolhida na Arena!)
       SoundFX.playMiguelSprint();
       spawnFootParticle(player.x, player.y + 14 * u, 8, 1.8);
-      spawnFloatingText(
-        player.x,
-        player.y - 28 * u,
-        CHARACTERS.miguel.specialCallout,
-        '#ffd659',
-        '#4a2104'
-      );
+      if (gameMode === 'arena') {
+        fireArenaSpecialFan();
+      }
     } else if (selectedCharId === 'jose') {
-      // Sr José: Especial Rápido Dando Pulinho
+      // Sr José: Especial Rápido Dando Pulinho (+ rajada da arma escolhida na Arena!)
       player.specialHopPhase = 0.18;
       SoundFX.playJoseHop(0);
       spawnHopRing(player.x, player.y + 14 * u);
-      spawnFloatingText(
-        player.x,
-        player.y - 28 * u,
-        CHARACTERS.jose.specialCallout,
-        '#b8ff66',
-        '#173d08'
-      );
+      if (gameMode === 'arena') {
+        fireArenaSpecialFan();
+      }
     } else if (selectedCharId === 'rango') {
-      // Rango: Rajada Turbo de Metralhadora!
+      // Rango: Rajada Turbo (ou arma escolhida no Modo Arena pelo Admin)!
       player.specialVolleyTimer = 0.16;
-      [-0.16, 0, 0.16].forEach((off) => fireRangoBullet(off, true));
+      if (gameMode === 'arena' && isAdminMode && getActiveWeapon() !== 'gun') {
+        fireArenaSpecialFan();
+      } else {
+        [-0.16, 0, 0.16].forEach((off) => fireRangoBullet(off, true));
+      }
       spawnFootParticle(player.x, player.y + 14 * u, 6, 1.4);
-      spawnFloatingText(
-        player.x,
-        player.y - 28 * u,
-        CHARACTERS.rango.specialCallout,
-        '#ffe066',
-        '#2b3614'
-      );
     } else if (selectedCharId === 'rancho') {
-      // Rancho: Chuva de Machadinhos em Leque!
+      // Rancho: Chuva de Machadinhos (ou arma escolhida no Modo Arena pelo Admin)!
       player.specialVolleyTimer = 0.56;
-      [-0.34, 0, 0.34].forEach((off) => throwRanchoHatchet(off, true));
+      if (gameMode === 'arena' && isAdminMode && getActiveWeapon() !== 'hatchet') {
+        fireArenaSpecialFan();
+      } else {
+        [-0.34, 0, 0.34].forEach((off) => throwRanchoHatchet(off, true));
+      }
       spawnFootParticle(player.x, player.y + 14 * u, 6, 1.4);
-      spawnFloatingText(
-        player.x,
-        player.y - 28 * u,
-        CHARACTERS.rancho.specialCallout,
-        '#ff9e8a',
-        '#4a130b'
-      );
     }
 
     syncSpecialButtonUI();
   }
 
-  // ---- PROJÉTEIS DOS NOVOS PERSONAGENS: RANGO (METRALHADORA) E RANCHO (MACHADINHOS) ----
+  function fireArenaSpecialFan() {
+    const w = getActiveWeapon();
+    if (w === 'gun') {
+      [-0.18, 0, 0.18].forEach((off) => fireRangoBullet(off, true));
+    } else if (w === 'hatchet') {
+      [-0.28, 0, 0.28].forEach((off) => throwRanchoHatchet(off, true));
+    } else if (w === 'arrow') {
+      [-0.2, 0, 0.2].forEach((off) => firePlayerArrow(off, true));
+    }
+  }
+
+  // ---- ASSISTENTE DE MIRA LEVE (MIRA INTELIGENTE PARA GALOS, INIMIGOS E MONTARIAS) ----
+  function findAimAssistTarget(originX, originY, baseAngle, maxRange, maxConeRad, includeMounts = true) {
+    let bestTarget = null;
+    let bestScore = Infinity;
+
+    const considerTarget = (tx, ty, radius, bias = 0) => {
+      const dx = tx - originX;
+      const dy = ty - originY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRange || dist < 4) return;
+      const ang = Math.atan2(dy, dx);
+      const diff = Math.abs(normalizeAngle(ang - baseAngle));
+      if (diff > maxConeRad) return;
+      const candidateScore = (diff / maxConeRad) * 0.68 + (dist / maxRange) * 0.32 + bias;
+      if (candidateScore < bestScore) {
+        bestScore = candidateScore;
+        bestTarget = { x: tx, y: ty, radius, angle: ang, dist };
+      }
+    };
+
+    for (let i = 0; i < birds.length; i++) {
+      const b = birds[i];
+      considerTarget(b.x + b.vx * 0.08, b.y + b.vy * 0.08, b.radius, 0);
+    }
+
+    if (gameMode === 'arena') {
+      for (let i = 0; i < arenaAliens.length; i++) {
+        const et = arenaAliens[i];
+        if (et.flyingOut || et.teleportTimer > 0.25) continue;
+        considerTarget(et.x, et.y, et.radius, 0.02);
+      }
+      if (arenaBoss.active) {
+        considerTarget(arenaBoss.x, arenaBoss.y - arenaBoss.z * 0.65, arenaBoss.radius, 0.03);
+      }
+    }
+
+    if (includeMounts) {
+      const mountCone = Math.min(maxConeRad, 0.42);
+      for (let i = 0; i < riverCreatures.length; i++) {
+        const rc = riverCreatures[i];
+        const dx = rc.x - originX;
+        const dy = rc.y - originY;
+        const ang = Math.atan2(dy, dx);
+        if (Math.abs(normalizeAngle(ang - baseAngle)) <= mountCone) {
+          considerTarget(rc.x, rc.y, rc.radius, 0.15);
+        }
+      }
+      if (wildPig.active) {
+        const dx = wildPig.x - originX;
+        const dy = wildPig.y - originY;
+        const ang = Math.atan2(dy, dx);
+        if (Math.abs(normalizeAngle(ang - baseAngle)) <= mountCone) {
+          considerTarget(wildPig.x, wildPig.y, wildPig.radius, 0.15);
+        }
+      }
+    }
+
+    return bestTarget;
+  }
+
+  function getAssistedAimAngle(originX, originY, baseAngle, maxRange, maxConeRad = 0.62, strength = 0.72) {
+    const target = findAimAssistTarget(originX, originY, baseAngle, maxRange, maxConeRad, true);
+    if (!target) return baseAngle;
+    return lerpAngle(baseAngle, target.angle, strength);
+  }
+
+  // ---- PROJÉTEIS DOS PERSONAGENS: METRALHADORA, MACHADINHOS E FLECHAS ----
   function fireRangoBullet(angleOffset = 0, isSpecialShot = false) {
     const u = viewport.unit;
-    const ang = player.angle + angleOffset;
+    const baseAng = getAssistedAimAngle(player.x, player.y - 2 * u, player.angle, 305 * u, 0.62, 0.74);
+    const ang = baseAng + angleOffset;
     const muzzleDist = 19 * u;
     const mx = player.x + Math.cos(ang) * muzzleDist;
     const my = player.y - 2 * u + Math.sin(ang) * muzzleDist;
@@ -3351,7 +4339,10 @@
       radius: (isSpecialShot ? 9.5 : 8.5) * u,
       life: 0,
       maxLife: 0.62,
-      special: isSpecialShot
+      special: isSpecialShot,
+      dmg: isSpecialShot ? 1.25 : 1.0,
+      pierceLeft: 1,
+      hitSet: new Set()
     });
 
     player.weaponRecoil = 1.0;
@@ -3373,7 +4364,8 @@
 
   function throwRanchoHatchet(angleOffset = 0, isSpecialThrow = false) {
     const u = viewport.unit;
-    const ang = player.angle + angleOffset;
+    const baseAng = getAssistedAimAngle(player.x, player.y - 4 * u, player.angle, 285 * u, 0.62, 0.74);
+    const ang = baseAng + angleOffset;
     const startDist = 14 * u;
     const hx = player.x + Math.cos(ang) * startDist;
     const hy = player.y - 4 * u + Math.sin(ang) * startDist;
@@ -3391,11 +4383,45 @@
       radius: (isSpecialThrow ? 15.5 : 13.5) * u,
       life: 0,
       maxLife: 0.86,
-      special: isSpecialThrow
+      special: isSpecialThrow,
+      dmg: isSpecialThrow ? 3.2 : 2.6,
+      pierceLeft: 1,
+      hitSet: new Set()
     });
 
     player.weaponRecoil = 1.0;
     SoundFX.playHatchetThrow();
+  }
+
+  function firePlayerArrow(angleOffset = 0, isSpecialShot = false) {
+    const u = viewport.unit;
+    const baseAng = getAssistedAimAngle(player.x, player.y - 3 * u, player.angle, 365 * u, 0.62, 0.76);
+    const ang = baseAng + angleOffset;
+    const startDist = 16 * u;
+    const ax = player.x + Math.cos(ang) * startDist;
+    const ay = player.y - 3 * u + Math.sin(ang) * startDist;
+    const speed = (isSpecialShot ? 600 : 545) * u;
+
+    playerProjectiles.push({
+      kind: 'arrow',
+      x: ax,
+      y: ay,
+      vx: Math.cos(ang) * speed,
+      vy: Math.sin(ang) * speed,
+      angle: ang,
+      rot: ang,
+      vRot: 0,
+      radius: (isSpecialShot ? 11.5 : 9.5) * u,
+      life: 0,
+      maxLife: 0.92,
+      special: isSpecialShot,
+      dmg: isSpecialShot ? 2.8 : 2.2,
+      pierceLeft: isSpecialShot ? 3 : 2,
+      hitSet: new Set()
+    });
+
+    player.weaponRecoil = 1.0;
+    SoundFX.playArrowShot();
   }
 
   function updatePlayerProjectiles(dt) {
@@ -3404,6 +4430,18 @@
     for (let i = playerProjectiles.length - 1; i >= 0; i--) {
       const pr = playerProjectiles[i];
       pr.life += dt;
+
+      // Magnetismo sutil em voo para ajudar a acertar alvos em movimento rápido
+      const steerTarget = findAimAssistTarget(pr.x, pr.y, pr.angle, 135 * u, 0.42, false);
+      if (steerTarget) {
+        const diff = normalizeAngle(steerTarget.angle - pr.angle);
+        const maxTurn = 2.2 * dt;
+        const speedMag = Math.hypot(pr.vx, pr.vy);
+        pr.angle += clamp(diff, -maxTurn, maxTurn);
+        pr.vx = Math.cos(pr.angle) * speedMag;
+        pr.vy = Math.sin(pr.angle) * speedMag;
+      }
+
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
 
@@ -3422,6 +4460,18 @@
             color: pr.special ? '#ffcf96' : '#e6f2fa'
           });
         }
+      } else if (pr.kind === 'arrow' && Math.random() < dt * 16) {
+        particles.push({
+          type: 'spark',
+          x: pr.x - Math.cos(pr.angle) * 6 * u,
+          y: pr.y - Math.sin(pr.angle) * 6 * u,
+          vx: -pr.vx * 0.08,
+          vy: -pr.vy * 0.08,
+          size: 2.1 * u,
+          life: 0,
+          maxLife: 0.14,
+          color: pr.special ? '#fff29e' : '#ffffff'
+        });
       }
 
       // Saiu da cerca ou acabou o alcance
@@ -3436,33 +4486,107 @@
         continue;
       }
 
-      // 1) Acertou alguma galinha ou galo -> captura imediata!
-      let hitSomething = false;
+      let consume = false;
+
+      // 1) Acertou algum galo -> captura imediata!
       for (let bi = 0; bi < birds.length; bi++) {
         const b = birds[bi];
         const dist = Math.hypot(pr.x - b.x, pr.y - b.y);
         if (dist <= pr.radius + b.radius + 5 * u) {
           onBirdCaptured(bi);
-          hitSomething = true;
+          pr.pierceLeft -= 1;
+          if (pr.pierceLeft <= 0) consume = true;
           break;
         }
       }
-      if (hitSomething) {
+      if (consume) {
         playerProjectiles.splice(i, 1);
         continue;
       }
 
       // 2) Acertou o Jacaré ou Capivara no rio -> monta imediatamente!
-      if (riverCreature.active) {
-        const distRc = Math.hypot(pr.x - riverCreature.x, pr.y - riverCreature.y);
-        if (distRc <= pr.radius + riverCreature.radius + 6 * u) {
-          mountRiverCreature(riverCreature.type);
+      let mountedFromRiver = false;
+      for (let rci = 0; rci < riverCreatures.length; rci++) {
+        const rc = riverCreatures[rci];
+        const distRc = Math.hypot(pr.x - rc.x, pr.y - rc.y);
+        if (distRc <= pr.radius + rc.radius + 6 * u) {
+          mountRiverCreature(rc.type, rci);
+          mountedFromRiver = true;
+          break;
+        }
+      }
+      if (mountedFromRiver) {
+        playerProjectiles.splice(i, 1);
+        continue;
+      }
+
+      // 3) Acertou o Porco no pasto -> monta no Porco com escudo!
+      if (wildPig.active) {
+        const distPig = Math.hypot(pr.x - wildPig.x, pr.y - wildPig.y);
+        if (distPig <= pr.radius + wildPig.radius + 6 * u) {
+          mountPig();
           playerProjectiles.splice(i, 1);
           continue;
         }
       }
 
-      // 3) Acertou o ET fixo na lateral -> dispara a emboscada "ETS ATACAR!"
+      // 3b) Se estiver ferido na Arena, atirar perto de um coração de vida também coleta ele!
+      if (gameMode === 'arena' && player.hp < player.maxHp) {
+        let grabbedHeart = false;
+        for (let hi = heartPickups.length - 1; hi >= 0; hi--) {
+          const hpItem = heartPickups[hi];
+          const distHp = Math.hypot(pr.x - hpItem.x, pr.y - hpItem.y);
+          if (distHp <= pr.radius + 17 * u) {
+            collectHeartPickup(hi, false);
+            grabbedHeart = true;
+            break;
+          }
+        }
+        if (grabbedHeart) {
+          playerProjectiles.splice(i, 1);
+          continue;
+        }
+      }
+
+      // 4) Acertou algum ET móvel do Modo Arena
+      if (gameMode === 'arena') {
+        for (let ei = arenaAliens.length - 1; ei >= 0; ei--) {
+          const et = arenaAliens[ei];
+          if (et.flyingOut || et.teleportTimer > 0.25) continue;
+          const hitKey = `et_${et.uid}`;
+          if (pr.hitSet.has(hitKey)) continue;
+          const distEt = Math.hypot(pr.x - et.x, pr.y - et.y);
+          if (distEt <= pr.radius + et.radius + 5 * u) {
+            pr.hitSet.add(hitKey);
+            damageArenaAlien(ei, pr.dmg, pr.vx, pr.vy);
+            pr.pierceLeft -= 1;
+            if (pr.pierceLeft <= 0) {
+              consume = true;
+              break;
+            }
+          }
+        }
+        if (consume) {
+          playerProjectiles.splice(i, 1);
+          continue;
+        }
+
+        // 5) Acertou o Chefão da Arena
+        if (arenaBoss.active && !pr.hitSet.has('boss')) {
+          const distBoss = Math.hypot(pr.x - arenaBoss.x, pr.y - (arenaBoss.y - arenaBoss.z * 0.65));
+          if (distBoss <= pr.radius + arenaBoss.radius + 6 * u) {
+            pr.hitSet.add('boss');
+            damageArenaBoss(pr.dmg);
+            pr.pierceLeft -= 1;
+            if (pr.pierceLeft <= 0) {
+              playerProjectiles.splice(i, 1);
+              continue;
+            }
+          }
+        }
+      }
+
+      // 6) Acertou o ET fixo na lateral (Modo Livre) -> dispara a emboscada "ETS ATACAR!"
       if (alien.active && alien.phase === 'fixed' && !alienAmbush.active) {
         const distEt = Math.hypot(pr.x - alien.x, pr.y - alien.y);
         if (distEt <= pr.radius + alien.radius + 5 * u) {
@@ -3482,11 +4606,11 @@
     return birds.length + dropping;
   }
 
-  function createBird(x, y, variant = 'galo') {
+  function createBird(x, y) {
     const u = viewport.unit;
     const ang = randRange(-Math.PI, Math.PI);
     return {
-      variant, // 'galo' | 'galinha'
+      variant: 'galo',
       x,
       y,
       vx: 0,
@@ -3508,9 +4632,11 @@
 
   function spawnInitialBird() {
     const u = viewport.unit;
-    const spot = findSafeFarmSpot(115 * u);
+    const spot1 = findSafeFarmSpot(115 * u);
+    const spot2 = findSafeFarmSpot(115 * u);
     birds.length = 0;
-    birds.push(createBird(spot.x, spot.y, 'galo'));
+    birds.push(createBird(spot1.x, spot1.y));
+    birds.push(createBird(spot2.x, spot2.y));
   }
 
   function findSafeFarmSpot(minPlayerDist) {
@@ -3542,9 +4668,24 @@
     return bestSpot;
   }
 
-  function mountRiverCreature(type) {
+  function unlockSecondBirdOnMount() {
+    if (!birdDirector.multiBirdUnlocked) {
+      birdDirector.multiBirdUnlocked = true;
+      birdDirector.minTargetBirds = Math.max(birdDirector.minTargetBirds, 3);
+      if (countTotalBirds() < 3 && (gameMode === 'free' || arenaRun.phase === 'collect')) {
+        startUfoEvent('galo');
+      }
+    }
+  }
+
+  function mountRiverCreature(type, rcIndex = -1) {
     const u = viewport.unit;
-    riverCreature.active = false;
+    if (rcIndex >= 0 && rcIndex < riverCreatures.length) {
+      riverCreatures.splice(rcIndex, 1);
+    } else {
+      const foundIdx = riverCreatures.findIndex((rc) => rc.type === type);
+      if (foundIdx >= 0) riverCreatures.splice(foundIdx, 1);
+    }
     player.grabActiveTimer = 0;
 
     player.mountType = type;
@@ -3557,27 +4698,42 @@
 
     if (type === 'jacare') {
       SoundFX.playMountJacare();
-      spawnFloatingText(player.x, player.y - 30 * u, 'JACARÉ! IMUNE À GOSMA!', '#7eff95', '#0d3d18');
+      spawnFloatingText(player.x, player.y - 30 * u, 'IMUNE!', '#7eff95', '#0d3d18');
     } else {
       SoundFX.playMountCapivara();
-      spawnFloatingText(player.x, player.y - 30 * u, 'CAPIVARA! SUPER VELOZ!', '#ffe278', '#4a2507');
+      spawnFloatingText(player.x, player.y - 30 * u, 'VELOZ!', '#ffe278', '#4a2507');
     }
 
-    // A partir da primeira montaria (jacaré ou capivara), libera +1 galinha (2 disponíveis ao mesmo tempo)
-    if (!birdDirector.multiBirdUnlocked) {
-      birdDirector.multiBirdUnlocked = true;
-      birdDirector.minTargetBirds = 2;
-      if (countTotalBirds() < 2) {
-        startUfoEvent('galinha');
-        spawnFloatingText(
-          arena.minX + arena.width * 0.5,
-          arena.minY + 52 * u,
-          '+1 GALINHA NA ROÇA!',
-          '#fff082',
-          '#472206'
-        );
-      }
-    }
+    unlockSecondBirdOnMount();
+  }
+
+  function mountPig() {
+    const u = viewport.unit;
+    wildPig.active = false;
+    wildPig.spawnCooldown = 4.0;
+    player.grabActiveTimer = 0;
+
+    player.mountType = 'porco';
+    player.mountTimer = 9.5;
+    player.slowTimer = 0;
+    player.stunTimer = 0;
+
+    SoundFX.playPigOink();
+    SoundFX.playShieldBump();
+    spawnHopRing(player.x, player.y + 12 * u);
+    particles.push({
+      type: 'ring',
+      x: player.x,
+      y: player.y + 4 * u,
+      radius: 10 * u,
+      maxRadius: 48 * u,
+      life: 0,
+      maxLife: 0.42,
+      color: '#ff96c8'
+    });
+    spawnFloatingText(player.x, player.y - 32 * u, 'ESCUDO!', '#ffb3d9', '#520f31');
+
+    unlockSecondBirdOnMount();
   }
 
   function attemptCatch() {
@@ -3585,9 +4741,10 @@
 
     const u = viewport.unit;
     const slowMult = player.slowTimer > 0 ? 0.62 : 1.0;
+    const weapon = getActiveWeapon();
 
-    if (selectedCharId === 'rango') {
-      // Rango: dispara rajada de 3 tiros de metralhadora para pegar tudo à distância!
+    if (weapon === 'gun') {
+      // Metralhadora: dispara rajada de 3 tiros para pegar galos e derrotar ETs à distância!
       player.cooldownTimer = 0.30;
       player.grabActiveTimer = 0.10;
       player.grabVisualTimer = 0.16;
@@ -3596,13 +4753,13 @@
       player.gunBurstTimer = 0.075;
 
       catchBtn.classList.add('is-cooldown');
-      fireRangoBullet(randRange(-0.04, 0.04), false);
+      fireRangoBullet(randRange(-0.025, 0.025), false);
       checkCaptureCollision();
       return;
     }
 
-    if (selectedCharId === 'rancho') {
-      // Rancho: arremessa um machadinho giratório para pegar tudo à distância!
+    if (weapon === 'hatchet') {
+      // Machadinhos: arremesso giratório de dano alto!
       player.cooldownTimer = 0.36;
       player.grabActiveTimer = 0.12;
       player.grabVisualTimer = 0.22;
@@ -3615,6 +4772,20 @@
       return;
     }
 
+    if (weapon === 'arrow') {
+      // Flechas: tiro veloz de longo alcance que atravessa inimigos!
+      player.cooldownTimer = 0.32;
+      player.grabActiveTimer = 0.10;
+      player.grabVisualTimer = 0.18;
+      player.lungeSpeed = 75 * u * slowMult;
+
+      catchBtn.classList.add('is-cooldown');
+      firePlayerArrow(0, false);
+      checkCaptureCollision();
+      return;
+    }
+
+    player.angle = getAssistedAimAngle(player.x, player.y, player.angle, 105 * u, 0.78, 0.60);
     player.cooldownTimer = CATCH_COOLDOWN;
     player.grabActiveTimer = 0.15;
     player.grabVisualTimer = 0.25;
@@ -3648,18 +4819,44 @@
     }
 
     // 2) Verifica captura do Jacaré ou Capivara passando no rio
-    if (riverCreature.active) {
-      const rcReachRadius = 36 * u + riverCreature.radius;
-      const distRcReach = Math.hypot(riverCreature.x - reachX, riverCreature.y - reachY);
-      const distRcBody = Math.hypot(riverCreature.x - player.x, riverCreature.y - player.y);
+    for (let i = 0; i < riverCreatures.length; i++) {
+      const rc = riverCreatures[i];
+      const rcReachRadius = 36 * u + rc.radius;
+      const distRcReach = Math.hypot(rc.x - reachX, rc.y - reachY);
+      const distRcBody = Math.hypot(rc.x - player.x, rc.y - player.y);
 
-      if (distRcReach <= rcReachRadius || distRcBody <= player.radius + riverCreature.radius + 14 * u) {
-        mountRiverCreature(riverCreature.type);
+      if (distRcReach <= rcReachRadius || distRcBody <= player.radius + rc.radius + 14 * u) {
+        mountRiverCreature(rc.type, i);
         return;
       }
     }
 
-    // 3) Se o jogador sem querer (ou de propósito) pegar o ET fixo na lateral -> Surpresa "ETS ATACAR!"
+    // 3) Verifica captura do Porco trotando pelo pasto
+    if (wildPig.active) {
+      const pigReachRadius = 36 * u + wildPig.radius;
+      const distPigReach = Math.hypot(wildPig.x - reachX, wildPig.y - reachY);
+      const distPigBody = Math.hypot(wildPig.x - player.x, wildPig.y - player.y);
+
+      if (distPigReach <= pigReachRadius || distPigBody <= player.radius + wildPig.radius + 14 * u) {
+        mountPig();
+        return;
+      }
+    }
+
+    // 3b) Verifica captura de coração de vida no alcance de PEGAR
+    for (let i = heartPickups.length - 1; i >= 0; i--) {
+      const hpItem = heartPickups[i];
+      const hpReachRadius = 32 * u + 16 * u;
+      const distHpReach = Math.hypot(hpItem.x - reachX, hpItem.y - reachY);
+      const distHpBody = Math.hypot(hpItem.x - player.x, hpItem.y - player.y);
+      if (distHpReach <= hpReachRadius || distHpBody <= player.radius + 20 * u) {
+        if (collectHeartPickup(i, true)) {
+          return;
+        }
+      }
+    }
+
+    // 4) Se o jogador sem querer (ou de propósito) pegar o ET fixo na lateral -> Surpresa "ETS ATACAR!"
     if (alien.active && alien.phase === 'fixed' && !alienAmbush.active) {
       const etReachRadius = 32 * u + alien.radius;
       const distEtReach = Math.hypot(alien.x - reachX, alien.y - reachY);
@@ -3678,7 +4875,6 @@
 
     const capX = b.x;
     const capY = b.y;
-    const isHen = b.variant === 'galinha';
 
     birds.splice(birdIndex, 1);
     player.grabActiveTimer = 0;
@@ -3713,29 +4909,37 @@
 
     SoundFX.playRoosterCaught();
     spawnCaptureFeathers(capX, capY);
-    spawnFloatingText(capX, capY - 14 * u, isHen ? '+1 GALINHA PEGA!' : '+1 GALO PEGO!');
+    spawnFloatingText(capX, capY - 14 * u, '+1');
 
     if (overtookAnotherPlayer) {
       SoundFX.playNewRecordFanfare();
       spawnFloatingText(
         player.x,
         player.y - 34 * u,
-        `NOVO RECORDE: ${currentPlayerName.toUpperCase()}!`,
+        'NOVO RECORDE!',
         '#7dff9b',
         '#0c3b18'
       );
     }
 
-    // Sempre repõe via OVNI quando estiver abaixo da meta (1 no início, 2 após montar jacaré/capivara)
+    // No Modo Arena: verifica se bateu a meta de galos para invocar o Chefão!
+    if (gameMode === 'arena' && arenaRun.active && arenaRun.phase === 'collect') {
+      arenaRun.caught += 1;
+      updateScoreUI(true, beatRecord);
+      if (arenaRun.caught >= arenaRun.target) {
+        beginArenaBossIntro();
+        return;
+      }
+    }
+
+    // Sempre repõe via OVNI quando estiver abaixo da meta
     if (countTotalBirds() < birdDirector.minTargetBirds) {
-      const nextVariant = birds.some((item) => item.variant === 'galo') ? 'galinha' : 'galo';
-      startUfoEvent(nextVariant);
+      startUfoEvent('galo');
     }
   }
 
   // ---- ET FIXO NA LATERAL E EMBOSCADA SURPRESA COM METRALHADORAS DE GOSMA ----
   function onAlienCaught() {
-    const u = viewport.unit;
     const ax = alien.x;
     const ay = alien.y;
 
@@ -3743,8 +4947,6 @@
     player.grabActiveTimer = 0;
 
     spawnSlimeBurst(ax, ay, 18);
-    spawnFloatingText(ax, ay - 22 * u, 'UPS! PEGOU O ET!', '#9dff66', '#113808');
-
     startAlienAmbush();
   }
 
@@ -3752,16 +4954,15 @@
     const u = viewport.unit;
     const w = viewport.width;
 
+    // Mantém somente o áudio do rádio "ETS ATACAR!" sem texto na tela
     SoundFX.playAlienRadioAttack();
 
     alienAmbush.active = true;
     alienAmbush.phase = 'enter';
     alienAmbush.timer = 0;
     alienAmbush.duration = 0.55;
-    alienAmbush.bannerTimer = 3.2;
+    alienAmbush.bannerTimer = 0;
     alienAmbush.squad.length = 0;
-
-    radioAlertBanner.classList.remove('hidden');
 
     // Cria 4 ETs armados com metralhadoras de gosma nas duas laterais
     const positions = [
@@ -3814,10 +5015,15 @@
   function applyParalyzeAndSlowFromMinigun() {
     const u = viewport.unit;
 
-    // Montado no Jacaré = IMUNE à gosma verde!
-    if (player.mountType === 'jacare' && player.mountTimer > 0) {
+    if (isAdminMode && isAdminInvincible) {
+      spawnSlimeBurst(player.x, player.y, 4);
+      return;
+    }
+
+    // Montado no Jacaré = IMUNE à gosma verde! Montado no Porco = Escudo bloqueia!
+    if ((player.mountType === 'jacare' || player.mountType === 'porco') && player.mountTimer > 0) {
       spawnSlimeBurst(player.x, player.y, 5);
-      spawnFloatingText(player.x, player.y - 30 * u, 'IMUNE À GOSMA!', '#9effb8', '#0d4019');
+      if (player.mountType === 'porco') SoundFX.playShieldBump();
       return;
     }
 
@@ -3837,7 +5043,6 @@
       player.slowTimer = Math.max(player.slowTimer, 2.0);
       SoundFX.playParalyzeZap();
       spawnSlimeBurst(player.x, player.y, 12);
-      spawnFloatingText(player.x, player.y - 28 * u, 'PARALISADO!', '#8cff57', '#133b08');
     } else {
       player.slowTimer = Math.max(player.slowTimer, 1.35);
       spawnSlimeBurst(player.x, player.y, 6);
@@ -3845,10 +5050,15 @@
   }
 
   function applySlimeSlowToFarmer(duration = 2.4) {
-    // Montado no Jacaré = IMUNE à gosma verde!
-    if (player.mountType === 'jacare' && player.mountTimer > 0) {
+    if (isAdminMode && isAdminInvincible) {
+      spawnSlimeBurst(player.x, player.y, 4);
+      return;
+    }
+
+    // Montado no Jacaré ou Porco = IMUNE à gosma verde!
+    if ((player.mountType === 'jacare' || player.mountType === 'porco') && player.mountTimer > 0) {
       spawnSlimeBurst(player.x, player.y, 6);
-      spawnFloatingText(player.x, player.y - 30 * viewport.unit, 'IMUNE À GOSMA!', '#9effb8', '#0d4019');
+      if (player.mountType === 'porco') SoundFX.playShieldBump();
       return;
     }
 
@@ -3864,21 +5074,9 @@
       player.specialActiveTimer = Math.max(0, player.specialActiveTimer - 0.8);
     }
 
-    const wasAlreadySlow = player.slowTimer > 1.2;
     player.slowTimer = Math.max(player.slowTimer, duration);
     SoundFX.playSlimeSplat();
     spawnSlimeBurst(player.x, player.y, 14);
-
-    if (!wasAlreadySlow) {
-      const charName = CHARACTERS[selectedCharId].name.toUpperCase();
-      spawnFloatingText(
-        player.x,
-        player.y - 26 * viewport.unit,
-        `${charName} LENTO!`,
-        '#7dff59',
-        '#143d09'
-      );
-    }
   }
 
   function spawnFixedLateralAlien() {
@@ -3958,8 +5156,8 @@
       }
     }
 
-    // 2) Atualiza ET fixo na lateral (entra a partir de 1 ponto e fica fixo provocando e jogando gosmas)
-    if (!alienAmbush.active) {
+    // 2) Atualiza ET fixo na lateral (apenas no Modo Livre; no Modo Arena temos ETs móveis próprios)
+    if (gameMode === 'free' && !alienAmbush.active) {
       if (!alien.active) {
         if (score >= 1) {
           alien.respawnCooldown -= dt;
@@ -4148,6 +5346,879 @@
     }
   }
 
+    // ======================================================================
+    // MODO ARENA: VIDA, CORAÇÕES, PORCO NO PASTO, ETS MELHORADOS E 5 CHEFÕES
+    // ======================================================================
+  function renderLivesHUD() {
+    if (!livesDisplay) return;
+    let html = '';
+    for (let i = 0; i < player.maxHp; i++) {
+      html += `<span class="heart${i >= player.hp ? ' is-empty' : ''}">\u2764</span>`;
+    }
+    livesDisplay.innerHTML = html;
+    livesDisplay.classList.toggle('is-low', player.hp > 0 && player.hp <= 2);
+  }
+
+  function showArenaBanner(title, sub, isBoss = false, duration = 2.6) {
+    if (!arenaBannerEl) return;
+    arenaBannerTitle.textContent = title;
+    arenaBannerSub.textContent = sub;
+    arenaBannerEl.classList.toggle('is-boss', isBoss);
+    arenaBannerEl.classList.remove('hidden');
+    arenaRun.bannerTimer = duration;
+  }
+
+  function damagePlayer(amount = 1, sourceX = player.x, sourceY = player.y) {
+    if (gameMode !== 'arena' || !arenaRun.active || arenaRun.phase === 'done') return;
+    const u = viewport.unit;
+
+    if (isAdminMode && isAdminInvincible) {
+      if (player.invincibleFxCooldown <= 0) {
+        player.invincibleFxCooldown = 0.7;
+        SoundFX.playShieldBump();
+        particles.push({
+          type: 'ring',
+          x: player.x,
+          y: player.y + 4 * u,
+          radius: 12 * u,
+          maxRadius: 38 * u,
+          life: 0,
+          maxLife: 0.34,
+          color: '#ffe26a'
+        });
+      }
+      return;
+    }
+
+    if (player.invulnTimer > 0) return;
+
+    // Escudo do Porco bloqueia qualquer golpe!
+    if (player.mountType === 'porco' && player.mountTimer > 0) {
+      player.invulnTimer = 0.42;
+      SoundFX.playShieldBump();
+      particles.push({
+        type: 'ring',
+        x: player.x,
+        y: player.y + 4 * u,
+        radius: 12 * u,
+        maxRadius: 40 * u,
+        life: 0,
+        maxLife: 0.34,
+        color: '#ffb0dc'
+      });
+      return;
+    }
+
+    player.hp = Math.max(0, player.hp - amount);
+    player.invulnTimer = 1.35;
+    player.damageFlash = 1.0;
+
+    const ang = Math.atan2(player.y - sourceY, player.x - sourceX);
+    player.vx += Math.cos(ang) * 210 * u;
+    player.vy += Math.sin(ang) * 210 * u;
+
+    SoundFX.playPlayerHurt();
+    renderLivesHUD();
+    spawnFloatingText(player.x, player.y - 32 * u, '-1 VIDA', '#ff6b6b', '#420808');
+
+    if (player.hp <= 0) {
+      onArenaDefeat();
+    }
+  }
+
+  function spawnHeartPickup(x, y, playAlert = false) {
+    if (heartPickups.length >= 3) return;
+    const u = viewport.unit;
+    const hx = clamp(x, arena.minX + 24 * u, arena.maxX - 24 * u);
+    const hy = clamp(y, arena.minY + 30 * u, arena.landMaxY - 20 * u);
+    heartPickups.push({
+      x: hx,
+      y: hy,
+      life: 0,
+      maxLife: 16.5,
+      bobPhase: randRange(0, TAU)
+    });
+
+    if (playAlert) {
+      particles.push({
+        type: 'ring',
+        x: hx,
+        y: hy,
+        radius: 6 * u,
+        maxRadius: 38 * u,
+        life: 0,
+        maxLife: 0.45,
+        color: '#ff7aa8'
+      });
+    }
+  }
+
+  function collectHeartPickup(index, allowFullHpBonus = true) {
+    const hpItem = heartPickups[index];
+    if (!hpItem) return false;
+    const u = viewport.unit;
+
+    if (player.hp < player.maxHp) {
+      player.hp = Math.min(player.maxHp, player.hp + 1);
+      renderLivesHUD();
+      SoundFX.playHeartPickup();
+      spawnHopRing(hpItem.x, hpItem.y);
+      spawnFloatingText(hpItem.x, hpItem.y - 24 * u, '+1 VIDA', '#ff9eb5', '#4f0c1e');
+      heartPickups.splice(index, 1);
+      return true;
+    }
+
+    if (allowFullHpBonus && hpItem.life > 1.2) {
+      score += 1;
+      updateScoreUI(true, false);
+      SoundFX.playHeartPickup();
+      heartPickups.splice(index, 1);
+      return true;
+    }
+
+    return false;
+  }
+
+  function updateHeartPickups(dt) {
+    const u = viewport.unit;
+    for (let i = heartPickups.length - 1; i >= 0; i--) {
+      const hpItem = heartPickups[i];
+      hpItem.life += dt;
+      hpItem.bobPhase += dt * 4.5;
+      if (hpItem.life >= hpItem.maxLife) {
+        heartPickups.splice(i, 1);
+        continue;
+      }
+      const dist = Math.hypot(player.x - hpItem.x, player.y - hpItem.y);
+      if (dist <= player.radius + 20 * u) {
+        collectHeartPickup(i, true);
+      }
+    }
+  }
+
+  function spawnPigInsideMap(playFx = false) {
+    const u = viewport.unit;
+    const spot = findSafeFarmSpot(95 * u);
+    const ang = randRange(-Math.PI, Math.PI);
+    wildPig.active = true;
+    wildPig.x = spot.x;
+    wildPig.y = spot.y;
+    wildPig.angle = ang;
+    wildPig.targetAngle = ang;
+    wildPig.dir = Math.cos(ang) >= 0 ? 1 : -1;
+    wildPig.wanderTimer = randRange(1.3, 2.5);
+    wildPig.speed = 68 * u;
+    wildPig.trotPhase = randRange(0, TAU);
+    wildPig.radius = 19 * u;
+
+    if (playFx) {
+      SoundFX.playPigOink();
+      spawnHopRing(wildPig.x, wildPig.y + 8 * u);
+    }
+  }
+
+  function updateWildPig(dt) {
+    const u = viewport.unit;
+    const isRidingPig = player.mountType === 'porco' && player.mountTimer > 0;
+
+    if (!wildPig.active) {
+      if (!isRidingPig) {
+        wildPig.spawnCooldown -= dt;
+        if (wildPig.spawnCooldown <= 0) {
+          spawnPigInsideMap(true);
+          wildPig.spawnCooldown = 4.0;
+        }
+      }
+      return;
+    }
+
+    const minX = arena.minX + 26 * u;
+    const maxX = Math.max(minX + 24 * u, arena.maxX - 26 * u);
+    const minY = arena.minY + 30 * u;
+    const maxY = Math.max(minY + 24 * u, arena.landMaxY - 20 * u);
+
+    wildPig.wanderTimer -= dt;
+    if (wildPig.wanderTimer <= 0) {
+      wildPig.targetAngle = randRange(-Math.PI, Math.PI);
+      wildPig.wanderTimer = randRange(1.4, 2.8);
+    }
+
+    if (
+      wildPig.x < minX + 32 * u ||
+      wildPig.x > maxX - 32 * u ||
+      wildPig.y < minY + 30 * u ||
+      wildPig.y > maxY - 28 * u
+    ) {
+      const centerX = (minX + maxX) * 0.5;
+      const centerY = (minY + maxY) * 0.5;
+      wildPig.targetAngle = Math.atan2(centerY - wildPig.y, centerX - wildPig.x) + randRange(-0.35, 0.35);
+    }
+
+    wildPig.angle = lerpAngle(wildPig.angle, wildPig.targetAngle, 1 - Math.exp(-5 * dt));
+    wildPig.x = clamp(wildPig.x + Math.cos(wildPig.angle) * wildPig.speed * dt, minX, maxX);
+    wildPig.y = clamp(wildPig.y + Math.sin(wildPig.angle) * wildPig.speed * dt, minY, maxY);
+    wildPig.trotPhase += dt * 9.0;
+    if (Math.abs(Math.cos(wildPig.angle)) > 0.12) {
+      wildPig.dir = Math.cos(wildPig.angle) >= 0 ? 1 : -1;
+    }
+  }
+
+  function knockAlienOutWithPig(et, pushAng) {
+    const u = viewport.unit;
+    et.flyingOut = true;
+    et.flyVx = Math.cos(pushAng) * 560 * u;
+    et.flyVy = Math.sin(pushAng) * 560 * u - 140 * u;
+    et.flyRot = 0;
+    et.flySpin = (Math.random() < 0.5 ? -1 : 1) * 16;
+
+    SoundFX.playShieldBump();
+    SoundFX.playEtDefeat();
+    spawnSlimeBurst(et.x, et.y, 12);
+    particles.push({
+      type: 'ring',
+      x: et.x,
+      y: et.y,
+      radius: 8 * u,
+      maxRadius: 42 * u,
+      life: 0,
+      maxLife: 0.35,
+      color: '#ff96c8'
+    });
+
+    if (gameMode === 'arena' && (player.hp < player.maxHp ? Math.random() < 0.58 : Math.random() < 0.30)) {
+      spawnHeartPickup(et.x, et.y);
+    }
+  }
+
+  function spawnArenaAlien(forcedVariant = null) {
+    const u = viewport.unit;
+    const spot = findSafeFarmSpot(130 * u);
+    const stageNum = arenaRun.stageIndex + 1;
+    let variant = forcedVariant || 'scout';
+    if (!forcedVariant) {
+      const r = Math.random();
+      if (stageNum >= 4 && r > 0.68) variant = 'brute';
+      else if (stageNum >= 2 && r > 0.42) variant = 'blaster';
+      else if (stageNum >= 3 && r > 0.72) variant = 'brute';
+    }
+
+    const hpBase = variant === 'brute' ? 7 : variant === 'blaster' ? 4 : 3;
+    const speedBase = variant === 'brute' ? 102 : variant === 'blaster' ? 88 : 96;
+
+    arenaAliens.push({
+      uid: alienUidCounter++,
+      variant,
+      x: spot.x,
+      y: spot.y,
+      vx: 0,
+      vy: 0,
+      facingX: spot.x < player.x ? 1 : -1,
+      radius: (variant === 'brute' ? 20 : 16) * u,
+      hp: hpBase,
+      maxHp: hpBase,
+      speed: speedBase * u,
+      walkPhase: randRange(0, TAU),
+      teleportTimer: 0.52,
+      fireCooldown: randRange(1.4, 2.5),
+      recoil: 0,
+      hitFlash: 0,
+      flyingOut: false,
+      flyVx: 0,
+      flyVy: 0,
+      flyRot: 0,
+      flySpin: 0
+    });
+
+    SoundFX.playTeleport();
+  }
+
+  function damageArenaAlien(index, dmg, pushVx = 0, pushVy = 0) {
+    const u = viewport.unit;
+    const et = arenaAliens[index];
+    if (!et || et.flyingOut) return;
+
+    et.hp -= dmg;
+    et.hitFlash = 0.14;
+    const pushLen = Math.hypot(pushVx, pushVy) || 1;
+    et.x = clamp(et.x + (pushVx / pushLen) * 10 * u, arena.minX + 16 * u, arena.maxX - 16 * u);
+    et.y = clamp(et.y + (pushVy / pushLen) * 10 * u, arena.minY + 20 * u, arena.landMaxY - 14 * u);
+
+    if (et.hp <= 0) {
+      SoundFX.playEtDefeat();
+      spawnSlimeBurst(et.x, et.y, 14);
+      const dropChance = player.hp <= 3 ? 0.68 : 0.40;
+      if (Math.random() < dropChance) {
+        spawnHeartPickup(et.x, et.y);
+      }
+      arenaAliens.splice(index, 1);
+    } else {
+      SoundFX.playEtHit();
+    }
+  }
+
+  function fireEnemyProjectile(x, y, ang, speed, kind = 'plasma', radiusScale = 1, groundLevel = true) {
+    const u = viewport.unit;
+    enemyProjectiles.push({
+      kind,
+      x,
+      y,
+      vx: Math.cos(ang) * speed,
+      vy: Math.sin(ang) * speed,
+      angle: ang,
+      rot: ang,
+      radius: 7.2 * u * radiusScale,
+      life: 0,
+      maxLife: 2.8,
+      groundLevel
+    });
+  }
+
+  function beginArenaBossIntro() {
+    const u = viewport.unit;
+    const stage = ARENA_STAGES[arenaRun.stageIndex];
+    arenaRun.phase = 'boss_intro';
+    arenaRun.phaseTimer = 1.8;
+
+    birds.length = 0;
+    ufos.length = 0;
+    enemyProjectiles.length = 0;
+
+    // Os ETs fogem ou somem em explosão antes do chefão entrar!
+    arenaAliens.forEach((et) => spawnSlimeBurst(et.x, et.y, 10));
+    arenaAliens.length = 0;
+
+    if (player.hp < player.maxHp) {
+      spawnHeartPickup(arena.minX + arena.width * 0.5, arena.minY + (arena.landMaxY - arena.minY) * 0.35);
+    }
+
+    SoundFX.playBossRoar(stage.bossId);
+    showArenaBanner(`\u26A0\uFE0F CHEFÃO: ${stage.bossName}!`, 'Derrote-o para vencer esta arena!', true, 1.8);
+    updateScoreUI(false, false);
+  }
+
+  function syncBossBarUI() {
+    if (!bossBarEl) return;
+    if (!arenaBoss.active || gameMode !== 'arena') {
+      bossBarEl.classList.add('hidden');
+      return;
+    }
+    bossBarEl.classList.remove('hidden');
+    bossNameEl.textContent = `${ARENA_STAGES[arenaRun.stageIndex].icon} ${arenaBoss.name}`;
+    const pct = clamp((arenaBoss.hp / arenaBoss.maxHp) * 100, 0, 100);
+    bossFillEl.style.width = `${pct}%`;
+    bossBarEl.classList.toggle('is-enraged', arenaBoss.enraged);
+  }
+
+  function spawnArenaBoss(stage) {
+    const u = viewport.unit;
+    const landMidY = arena.minY + (arena.landMaxY - arena.minY) * 0.45;
+    arenaBoss.active = true;
+    arenaBoss.type = stage.bossId;
+    arenaBoss.name = stage.bossName;
+    arenaBoss.x = arena.minX + arena.width * 0.5;
+    arenaBoss.y = Math.max(arena.minY + 42 * u, landMidY);
+    arenaBoss.vx = 0;
+    arenaBoss.vy = 0;
+    arenaBoss.z = stage.bossId === 'aguia' ? 28 * u : 0;
+    arenaBoss.facingX = player.x >= arenaBoss.x ? 1 : -1;
+    arenaBoss.radius = (stage.bossId === 'tigre' ? 31 : 27) * u;
+    arenaBoss.hp = stage.bossHp;
+    arenaBoss.maxHp = stage.bossHp;
+    arenaBoss.enraged = false;
+    arenaBoss.hitFlash = 0;
+    arenaBoss.pigHitCooldown = 0;
+    arenaBoss.animPhase = 0;
+    arenaBoss.state = 'chase';
+    arenaBoss.stateTimer = 1.25;
+    arenaBoss.subStep = 0;
+    arenaBoss.chargeAngle = 0;
+
+    spawnUfoLandingBurst(arenaBoss.x, arenaBoss.y);
+    syncBossBarUI();
+  }
+
+  function damageArenaBoss(dmg) {
+    if (!arenaBoss.active || arenaRun.phase === 'done') return;
+    const u = viewport.unit;
+    arenaBoss.hp = Math.max(0, arenaBoss.hp - dmg);
+    arenaBoss.hitFlash = 0.14;
+    SoundFX.playBossHit();
+
+    if (!arenaBoss.enraged && arenaBoss.hp > 0 && arenaBoss.hp <= arenaBoss.maxHp * 0.45) {
+      arenaBoss.enraged = true;
+      SoundFX.playBossRoar(arenaBoss.type);
+      if (arenaBoss.type === 'tigre' || arenaBoss.type === 'lobo') {
+        spawnArenaAlien('scout');
+      }
+    }
+
+    syncBossBarUI();
+
+    if (arenaBoss.hp <= 0) {
+      onArenaVictory();
+    }
+  }
+
+  function updateArenaBoss(dt) {
+    if (!arenaBoss.active || arenaRun.phase !== 'boss') return;
+    const u = viewport.unit;
+    const b = arenaBoss;
+
+    if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
+    if (b.pigHitCooldown > 0) b.pigHitCooldown = Math.max(0, b.pigHitCooldown - dt);
+
+    b.animPhase += dt * (b.state === 'charge' ? 18 : 8.5);
+    const rageMult = b.enraged ? 1.24 : 1.0;
+
+    const toPlayerAng = Math.atan2(player.y - b.y, player.x - b.x);
+    if (b.state !== 'charge' && b.state !== 'jump') {
+      b.facingX = player.x >= b.x ? 1 : -1;
+    }
+
+    b.stateTimer -= dt;
+
+    if (b.state === 'chase') {
+      const chaseSpeed = (b.type === 'tigre' ? 116 : b.type === 'lobo' ? 112 : b.type === 'aguia' ? 122 : 96) * u * rageMult;
+      if (b.type === 'aguia') {
+        // Águia voa circulando alto sobre a arena
+        b.z = lerp(b.z, 26 * u + Math.sin(perfTime * 5) * 6 * u, 1 - Math.exp(-6 * dt));
+        const orbitAng = toPlayerAng + 0.55;
+        b.vx = lerp(b.vx, Math.cos(orbitAng) * chaseSpeed, 1 - Math.exp(-5 * dt));
+        b.vy = lerp(b.vy, Math.sin(orbitAng) * chaseSpeed, 1 - Math.exp(-5 * dt));
+      } else {
+        b.z = lerp(b.z, 0, 1 - Math.exp(-10 * dt));
+        b.vx = lerp(b.vx, Math.cos(toPlayerAng) * chaseSpeed, 1 - Math.exp(-6 * dt));
+        b.vy = lerp(b.vy, Math.sin(toPlayerAng) * chaseSpeed, 1 - Math.exp(-6 * dt));
+      }
+
+      if (b.stateTimer <= 0) {
+        b.subStep = (b.subStep + 1) % 3;
+        if ((b.type === 'cabra' || b.type === 'tigre') && b.subStep === 1) {
+          // Salto sísmico (Cabra ou Tigre)
+          b.state = 'jump';
+          b.jumpElapsed = 0;
+          b.jumpDuration = b.type === 'tigre' ? 0.68 : 0.78;
+          b.stateTimer = b.jumpDuration;
+          b.jumpStartX = b.x;
+          b.jumpStartY = b.y;
+          b.targetX = clamp(player.x, arena.minX + b.radius, arena.maxX - b.radius);
+          b.targetY = clamp(player.y, arena.minY + b.radius, arena.landMaxY - b.radius);
+          SoundFX.playBossRoar(b.type);
+        } else if ((b.type === 'lobo' || b.type === 'tigre' || b.type === 'aguia') && b.subStep === 2) {
+          // Onda de ataque à distância (Uivo do Lobo / Garra do Tigre / Penas da Águia)
+          b.state = 'telegraph_wave';
+          b.stateTimer = 0.45;
+          b.vx *= 0.2;
+          b.vy *= 0.2;
+        } else {
+          // Investida veloz (Avestruz / Cabra / Águia / Lobo / Tigre)
+          b.state = 'telegraph';
+          b.stateTimer = b.enraged ? 0.40 : 0.52;
+          b.chargeAngle = toPlayerAng;
+          b.vx = 0;
+          b.vy = 0;
+          SoundFX.playBossRoar(b.type);
+        }
+      }
+    } else if (b.state === 'telegraph') {
+      b.chargeAngle = lerpAngle(b.chargeAngle, toPlayerAng, 1 - Math.exp(-6 * dt));
+      b.facingX = Math.cos(b.chargeAngle) >= 0 ? 1 : -1;
+      if (b.stateTimer <= 0) {
+        b.state = 'charge';
+        b.stateTimer = b.type === 'avestruz' ? 0.78 : 0.62;
+        const chargeSpd = (b.type === 'tigre' ? 410 : b.type === 'aguia' ? 395 : 355) * u * rageMult;
+        b.vx = Math.cos(b.chargeAngle) * chargeSpd;
+        b.vy = Math.sin(b.chargeAngle) * chargeSpd;
+        b.facingX = b.vx >= 0 ? 1 : -1;
+      }
+    } else if (b.state === 'charge') {
+      if (b.type === 'aguia') b.z = lerp(b.z, 6 * u, 1 - Math.exp(-12 * dt));
+      if (Math.random() < dt * 24) {
+        spawnFootParticle(b.x, b.y + 16 * u, 1, 1.3);
+      }
+
+      // Avestruz e Cabra soltam projéteis ao finalizar ou bater na cerca
+      const hitWall =
+        b.x <= arena.minX + b.radius + 2 ||
+        b.x >= arena.maxX - b.radius - 2 ||
+        b.y <= arena.minY + b.radius + 2 ||
+        b.y >= arena.landMaxY - b.radius - 2;
+
+      if (hitWall || b.stateTimer <= 0) {
+        if (hitWall && (b.type === 'avestruz' || b.type === 'cabra')) {
+          SoundFX.playBossSlam();
+          particles.push({
+            type: 'ring',
+            x: b.x,
+            y: b.y + 8 * u,
+            radius: 10 * u,
+            maxRadius: 48 * u,
+            life: 0,
+            maxLife: 0.36,
+            color: '#ffe07d'
+          });
+        }
+        if (b.type === 'avestruz') {
+          [-0.32, 0, 0.32].forEach((off) => {
+            fireEnemyProjectile(b.x, b.y - 6 * u, toPlayerAng + off, 235 * u, 'feather', 1.0, false);
+          });
+        }
+        b.state = 'chase';
+        b.stateTimer = b.enraged ? 1.05 : 1.45;
+        b.vx *= 0.2;
+        b.vy *= 0.2;
+      }
+    } else if (b.state === 'jump') {
+      b.jumpElapsed += dt;
+      const p = clamp(b.jumpElapsed / b.jumpDuration, 0, 1);
+      b.x = lerp(b.jumpStartX, b.targetX, p);
+      b.y = lerp(b.jumpStartY, b.targetY, p);
+      b.z = Math.sin(p * Math.PI) * 58 * u;
+      b.vx = 0;
+      b.vy = 0;
+
+      if (p >= 1) {
+        b.z = 0;
+        SoundFX.playBossSlam();
+        particles.push({
+          type: 'ring',
+          x: b.x,
+          y: b.y + 10 * u,
+          radius: 12 * u,
+          maxRadius: 68 * u,
+          life: 0,
+          maxLife: 0.44,
+          color: b.type === 'tigre' ? '#ff914d' : '#d6cab8'
+        });
+        const radialCount = b.enraged ? 8 : 6;
+        const projKind = b.type === 'tigre' ? 'claw' : 'rock';
+        for (let k = 0; k < radialCount; k++) {
+          fireEnemyProjectile(b.x, b.y, (k / radialCount) * TAU, 215 * u, projKind, 1.05, true);
+        }
+        b.state = 'chase';
+        b.stateTimer = b.enraged ? 1.15 : 1.5;
+      }
+    } else if (b.state === 'telegraph_wave') {
+      if (b.stateTimer <= 0) {
+        SoundFX.playBossRoar(b.type);
+        if (b.type === 'aguia') {
+          const cnt = b.enraged ? 7 : 5;
+          for (let k = 0; k < cnt; k++) {
+            const off = (k - (cnt - 1) * 0.5) * 0.24;
+            fireEnemyProjectile(b.x, b.y - b.z * 0.5, toPlayerAng + off, 255 * u, 'feather', 1.05, false);
+          }
+        } else if (b.type === 'lobo') {
+          const cnt = b.enraged ? 8 : 6;
+          for (let k = 0; k < cnt; k++) {
+            fireEnemyProjectile(b.x, b.y, toPlayerAng + (k / cnt) * TAU, 235 * u, 'sonic', 1.1, true);
+          }
+          if (arenaAliens.length < 1) {
+            spawnArenaAlien('scout');
+          }
+        } else if (b.type === 'tigre') {
+          const cnt = b.enraged ? 7 : 5;
+          for (let k = 0; k < cnt; k++) {
+            const off = (k - (cnt - 1) * 0.5) * 0.26;
+            fireEnemyProjectile(b.x, b.y - 4 * u, toPlayerAng + off, 275 * u, 'claw', 1.15, true);
+          }
+        }
+        b.state = 'chase';
+        b.stateTimer = b.enraged ? 1.1 : 1.5;
+      }
+    }
+
+    if (b.state !== 'jump') {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+    }
+    b.x = clamp(b.x, arena.minX + b.radius, arena.maxX - b.radius);
+    b.y = clamp(b.y, arena.minY + b.radius, arena.landMaxY - b.radius);
+
+    // Colisão corpo a corpo do Chefão com o Jogador (se estiver no chão)
+    if (b.z < 20 * u) {
+      const distPlayer = Math.hypot(player.x - b.x, player.y - b.y);
+      if (distPlayer <= player.radius + b.radius - 2 * u) {
+        if (player.mountType === 'porco' && player.mountTimer > 0) {
+          if (b.pigHitCooldown <= 0) {
+            b.pigHitCooldown = 0.65;
+            SoundFX.playShieldBump();
+            damageArenaBoss(3.5);
+            const pushA = Math.atan2(b.y - player.y, b.x - player.x);
+            b.x = clamp(b.x + Math.cos(pushA) * 28 * u, arena.minX + b.radius, arena.maxX - b.radius);
+            b.y = clamp(b.y + Math.sin(pushA) * 28 * u, arena.minY + b.radius, arena.landMaxY - b.radius);
+          }
+        } else {
+          damagePlayer(1, b.x, b.y);
+        }
+      }
+    }
+  }
+
+  function updateArenaMode(dt) {
+    const u = viewport.unit;
+
+    if (arenaRun.bannerTimer > 0) {
+      arenaRun.bannerTimer -= dt;
+      if (arenaRun.bannerTimer <= 0 && arenaBannerEl) {
+        arenaBannerEl.classList.add('hidden');
+      }
+    }
+
+    if (gameMode !== 'arena' || !arenaRun.active) return;
+
+    const stage = ARENA_STAGES[arenaRun.stageIndex];
+
+    // Fase de transição para o Chefão
+    if (arenaRun.phase === 'boss_intro') {
+      arenaRun.phaseTimer -= dt;
+      if (arenaRun.phaseTimer <= 0) {
+        arenaRun.phase = 'boss';
+        spawnArenaBoss(stage);
+      }
+    }
+
+    // Spawn de ETs móveis durante a coleta dos galos
+    if (arenaRun.phase === 'collect') {
+      const activeCount = arenaAliens.filter((et) => !et.flyingOut).length;
+      if (activeCount < stage.maxAliens) {
+        arenaRun.alienSpawnTimer -= dt;
+        if (arenaRun.alienSpawnTimer <= 0) {
+          spawnArenaAlien();
+          arenaRun.alienSpawnTimer = stage.alienSpawnInterval;
+        }
+      }
+    }
+
+    // Atualiza todos os ETs móveis da Arena (e ETs voando pra fora quando empurrados pelo Porco!)
+    for (let i = arenaAliens.length - 1; i >= 0; i--) {
+      const et = arenaAliens[i];
+
+      if (et.flyingOut) {
+        et.x += et.flyVx * dt;
+        et.y += et.flyVy * dt;
+        et.flyVy += 260 * u * dt;
+        et.flyRot += et.flySpin * dt;
+        if (
+          et.x < -80 ||
+          et.x > viewport.width + 80 ||
+          et.y < -80 ||
+          et.y > viewport.height + 80
+        ) {
+          arenaAliens.splice(i, 1);
+        }
+        continue;
+      }
+
+      if (et.hitFlash > 0) et.hitFlash = Math.max(0, et.hitFlash - dt);
+      if (et.recoil > 0) et.recoil = Math.max(0, et.recoil - dt * 6);
+
+      if (et.teleportTimer > 0) {
+        et.teleportTimer = Math.max(0, et.teleportTimer - dt);
+        continue;
+      }
+
+      const dx = player.x - et.x;
+      const dy = player.y - et.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const angToPlayer = Math.atan2(dy, dx);
+      et.facingX = dx >= 0 ? 1 : -1;
+
+      // Scout/Brute perseguem; Blaster mantém distância média atirando plasma
+      let desiredMove = 1;
+      if (et.variant === 'blaster' && dist < 135 * u) {
+        desiredMove = dist < 85 * u ? -0.6 : 0.15;
+      }
+
+      const perpX = -dy / dist;
+      const perpY = dx / dist;
+      const strafe = Math.sin(perfTime * 2.4 + et.uid) * (et.variant === 'blaster' ? 0.65 : 0.28);
+      et.vx = lerp(et.vx, ((dx / dist) * desiredMove + perpX * strafe) * et.speed, 1 - Math.exp(-6 * dt));
+      et.vy = lerp(et.vy, ((dy / dist) * desiredMove + perpY * strafe) * et.speed, 1 - Math.exp(-6 * dt));
+      et.x = clamp(et.x + et.vx * dt, arena.minX + et.radius, arena.maxX - et.radius);
+      et.y = clamp(et.y + et.vy * dt, arena.minY + et.radius, arena.landMaxY - et.radius);
+      et.walkPhase += dt * 9;
+
+      // Disparo de plasma dos ETs
+      et.fireCooldown -= dt;
+      if (et.fireCooldown <= 0) {
+        et.recoil = 1.0;
+        const pSpd = (et.variant === 'blaster' ? 255 : 225) * u;
+        if (et.variant === 'blaster') {
+          fireEnemyProjectile(et.x, et.y - 2 * u, angToPlayer - 0.12, pSpd, 'plasma', 1.0, false);
+          fireEnemyProjectile(et.x, et.y - 2 * u, angToPlayer + 0.12, pSpd, 'plasma', 1.0, false);
+          et.fireCooldown = randRange(2.2, 3.0);
+        } else {
+          fireEnemyProjectile(et.x, et.y - 2 * u, angToPlayer, pSpd, 'plasma', et.variant === 'brute' ? 1.2 : 1.0, false);
+          et.fireCooldown = et.variant === 'brute' ? randRange(2.4, 3.2) : randRange(2.5, 3.5);
+        }
+        SoundFX.playMinigunSlimeShot();
+      }
+
+      // Colisão ET vs Jogador (se montado no Porco, o ET voa pra fora!)
+      const dBody = Math.hypot(player.x - et.x, player.y - et.y);
+      if (player.mountType === 'porco' && player.mountTimer > 0 && dBody <= player.radius + et.radius + 22 * u) {
+        knockAlienOutWithPig(et, Math.atan2(et.y - player.y, et.x - player.x));
+      } else if (dBody <= player.radius + et.radius - 2 * u) {
+        damagePlayer(1, et.x, et.y);
+      }
+    }
+
+    // Atualiza Chefão
+    updateArenaBoss(dt);
+
+    // Atualiza projéteis inimigos (orbes, penas, pedras, ondas sônicas, garras)
+    for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
+      const ep = enemyProjectiles[i];
+      ep.life += dt;
+      ep.x += ep.vx * dt;
+      ep.y += ep.vy * dt;
+      ep.rot += dt * 10;
+
+      if (
+        ep.life >= ep.maxLife ||
+        ep.x < arena.fenceLeft - 30 * u ||
+        ep.x > arena.fenceRight + 30 * u ||
+        ep.y < arena.fenceTop - 30 * u ||
+        ep.y > arena.fenceBottom + 30 * u
+      ) {
+        enemyProjectiles.splice(i, 1);
+        continue;
+      }
+
+      const d = Math.hypot(ep.x - player.x, ep.y - player.y);
+      const hitR = player.mountType === 'porco' && player.mountTimer > 0 ? player.radius + 18 * u : player.radius + ep.radius;
+      if (d <= hitR) {
+        if (isAdminMode && isAdminInvincible) {
+          particles.push({
+            type: 'spark',
+            x: ep.x,
+            y: ep.y,
+            vx: -ep.vx * 0.15,
+            vy: -ep.vy * 0.15,
+            size: 3.6 * u,
+            life: 0,
+            maxLife: 0.22,
+            color: '#ffe26a'
+          });
+          enemyProjectiles.splice(i, 1);
+          continue;
+        }
+        if (player.mountType === 'jacare' && player.mountTimer > 0 && ep.kind === 'plasma') {
+          SoundFX.playSplash();
+          spawnSlimeBurst(ep.x, ep.y, 5);
+          enemyProjectiles.splice(i, 1);
+          continue;
+        }
+        if (player.mountType === 'porco' && player.mountTimer > 0) {
+          SoundFX.playShieldBump();
+          spawnSlimeBurst(ep.x, ep.y, 5);
+          enemyProjectiles.splice(i, 1);
+          continue;
+        }
+        const joseVaulting =
+          selectedCharId === 'jose' &&
+          player.specialActiveTimer > 0 &&
+          player.specialHopOffset > 6 * u &&
+          ep.groundLevel;
+        if (!joseVaulting) {
+          damagePlayer(1, ep.x, ep.y);
+          enemyProjectiles.splice(i, 1);
+        }
+      }
+    }
+
+    // Aparece periodicamente corações de vida na Arena para ajudar o jogador (mais rápido se ferido)
+    if (arenaRun.phase === 'collect' || arenaRun.phase === 'boss') {
+      if (heartPickups.length < 2) {
+        arenaRun.heartSpawnTimer -= dt;
+        if (arenaRun.heartSpawnTimer <= 0) {
+          const spot = findSafeFarmSpot(80 * u);
+          spawnHeartPickup(spot.x, spot.y, true);
+          arenaRun.heartSpawnTimer = player.hp <= 2
+            ? randRange(5.0, 7.0)
+            : player.hp < player.maxHp
+              ? randRange(7.0, 9.5)
+              : randRange(11.5, 14.5);
+        }
+      }
+    }
+
+    updateHeartPickups(dt);
+  }
+
+  function showArenaResultOverlay(isVictory, stageIndex, earnedStars = 0) {
+    if (!arenaOverlay) return;
+    const stage = ARENA_STAGES[stageIndex];
+    arenaOverlayCard.classList.toggle('is-victory', isVictory);
+    arenaOverlayCard.classList.toggle('is-defeat', !isVictory);
+
+    if (isVictory) {
+      const isFinalChamp = stageIndex === ARENA_STAGES.length - 1;
+      arenaOverlayIcon.textContent = isFinalChamp ? '\uD83D\uDC51' : '\uD83C\uDFC6';
+      arenaOverlayTitle.textContent = isFinalChamp ? 'CAMPEÃO DAS 5 ARENAS!' : 'ARENA CONCLUÍDA!';
+      arenaOverlayText.textContent = isFinalChamp
+        ? `Incrível, ${currentPlayerName}! Você derrotou o ${stage.bossName} e salvou todos os galos da roça!`
+        : `Você recuperou os galos e derrotou ${stage.bossName}! A próxima arena já foi liberada.`;
+      let starHtml = '';
+      for (let s = 1; s <= 3; s++) {
+        starHtml += `<span class="${s <= earnedStars ? '' : 'is-off'}">\u2605</span>`;
+      }
+      arenaOverlayStars.innerHTML = starHtml;
+      arenaOverlayStars.classList.remove('hidden');
+      arenaOverlayPrimary.textContent = isFinalChamp ? 'JOGAR DE NOVO' : 'PRÓXIMA ARENA';
+      arenaOverlaySecondary.textContent = 'MENU';
+      arenaRun.outcome = isFinalChamp ? 'champion' : 'victory';
+    } else {
+      arenaOverlayIcon.textContent = '\uD83D\uDC94';
+      arenaOverlayTitle.textContent = 'FIM DE JOGO!';
+      arenaOverlayText.textContent =
+        arenaRun.phase === 'boss'
+          ? `Faltou pouco! O ${stage.bossName} venceu desta vez. Tente novamente!`
+          : `Você recuperou ${arenaRun.caught} de ${arenaRun.target} galos em ${stage.title}. Tente de novo!`;
+      arenaOverlayStars.innerHTML = '';
+      arenaOverlayStars.classList.add('hidden');
+      arenaOverlayPrimary.textContent = 'TENTAR DE NOVO';
+      arenaOverlaySecondary.textContent = 'MENU';
+      arenaRun.outcome = 'defeat';
+    }
+
+    arenaOverlay.classList.remove('hidden');
+  }
+
+  function onArenaVictory() {
+    if (arenaRun.phase === 'done') return;
+    const u = viewport.unit;
+    const idx = arenaRun.stageIndex;
+    const bx = arenaBoss.x;
+    const by = arenaBoss.y;
+
+    arenaRun.phase = 'done';
+    arenaBoss.active = false;
+    enemyProjectiles.length = 0;
+    arenaAliens.length = 0;
+    syncBossBarUI();
+
+    const earnedStars = player.hp >= 4 ? 3 : player.hp >= 2 ? 2 : 1;
+    arenaStars[idx] = Math.max(arenaStars[idx] || 0, earnedStars);
+    if (idx + 2 > arenaUnlocked) {
+      arenaUnlocked = Math.min(ARENA_STAGES.length, idx + 2);
+    }
+    saveArenaProgress();
+
+    SoundFX.playStageFanfare();
+    spawnCaptureFeathers(bx, by);
+    spawnUfoLandingBurst(bx, by);
+    showArenaResultOverlay(true, idx, earnedStars);
+  }
+
+  function onArenaDefeat() {
+    if (arenaRun.phase === 'done') return;
+    arenaRun.phase = 'done';
+    enemyProjectiles.length = 0;
+    SoundFX.playGameOver();
+    showArenaResultOverlay(false, arenaRun.stageIndex, 0);
+  }
+
   // ---- SISTEMA CLIMÁTICO: "LÁ VEM O EL NIÑO!" (CHUVA, VENTANIA E FURACÕES) ----
   function resetWeather() {
     weather.state = 'sunny';
@@ -4207,17 +6278,10 @@
       if (weather.timer <= 0) {
         weather.state = 'approaching';
         weather.timer = 2.2;
-        weather.bannerTimer = 4.6;
+        weather.bannerTimer = 2.4;
         elNinoBanner.classList.remove('hidden');
         SoundFX.playThunder();
         SoundFX.playWindGust();
-        spawnFloatingText(
-          arena.minX + arena.width * 0.5,
-          arena.minY + 46 * u,
-          'LÁ VEM O EL NIÑO!',
-          '#a6e7ff',
-          '#102a42'
-        );
       }
     } else if (weather.state === 'approaching') {
       weather.intensity = clamp(weather.intensity + dt * 0.45, 0, 1);
@@ -4384,45 +6448,81 @@
     });
   }
 
-  // ---- RIO: JACARÉ E CAPIVARA PASSANDO PERIODICAMENTE ----
-  function updateRiverCreature(dt) {
+  // ---- RIO: JACARÉ E CAPIVARA PASSANDO CONTINUAMENTE PELA ÁGUA ----
+  function spawnRiverAnimal(startInside = false) {
+    if (riverCreatures.length >= 2) return;
     const u = viewport.unit;
+    const rH = Math.max(24 * u, arena.riverBottom - arena.riverTop);
 
-    if (!riverCreature.active) {
-      // Só prepara o próximo animal do rio quando o jogador não estiver montado
-      if (player.mountTimer <= 0) {
-        riverCreature.spawnCooldown -= dt;
-        if (riverCreature.spawnCooldown <= 0) {
-          riverCreature.active = true;
-          riverCreature.type = Math.random() < 0.5 ? 'jacare' : 'capivara';
-          riverCreature.dir = Math.random() < 0.5 ? 1 : -1;
-          riverCreature.x = riverCreature.dir === 1 ? arena.fenceLeft - 38 * u : arena.fenceRight + 38 * u;
-          riverCreature.y = arena.riverY;
-          riverCreature.speed = (riverCreature.type === 'capivara' ? 68 : 54) * u;
-          riverCreature.swimPhase = 0;
-          riverCreature.radius = 20 * u;
-          riverCreature.spawnCooldown = randRange(10, 15);
-          SoundFX.playSplash();
-        }
-      }
-      return;
+    // Garante variedade entre Jacaré e Capivara no rio
+    let type = riverDirector.nextType;
+    const hasJacare = riverCreatures.some((rc) => rc.type === 'jacare');
+    const hasCapivara = riverCreatures.some((rc) => rc.type === 'capivara');
+    if (hasJacare && !hasCapivara) {
+      type = 'capivara';
+    } else if (hasCapivara && !hasJacare) {
+      type = 'jacare';
+    }
+    riverDirector.nextType = type === 'jacare' ? 'capivara' : 'jacare';
+
+    const lane0Busy = riverCreatures.some((rc) => rc.lane === 0);
+    const lane = lane0Busy ? 1 : 0;
+    const laneRatio = lane === 0 ? 0.36 : 0.70;
+    const otherSameDir = riverCreatures.length === 1 ? riverCreatures[0].dir : 0;
+    const dir = otherSameDir ? -otherSameDir : (Math.random() < 0.5 ? 1 : -1);
+
+    let startX;
+    if (startInside) {
+      const fW = Math.max(80 * u, arena.fenceRight - arena.fenceLeft);
+      startX = dir === 1 ? arena.fenceLeft + fW * 0.22 : arena.fenceRight - fW * 0.22;
+    } else {
+      startX = dir === 1 ? arena.fenceLeft - 34 * u : arena.fenceRight + 34 * u;
     }
 
-    riverCreature.swimPhase += dt * 6.5;
-    riverCreature.x += riverCreature.dir * riverCreature.speed * dt;
-    riverCreature.y = arena.riverY + Math.sin(riverCreature.swimPhase * 0.7) * 3.5 * u;
+    riverCreatures.push({
+      type,
+      lane,
+      laneRatio,
+      dir,
+      x: startX,
+      y: arena.riverTop + rH * laneRatio,
+      speed: (type === 'capivara' ? 72 : 58) * u,
+      swimPhase: randRange(0, TAU),
+      radius: 20 * u
+    });
+  }
 
-    // Saiu pelo outro lado do rio
-    if (
-      (riverCreature.dir === 1 && riverCreature.x > arena.fenceRight + 46 * u) ||
-      (riverCreature.dir === -1 && riverCreature.x < arena.fenceLeft - 46 * u)
-    ) {
-      riverCreature.active = false;
+  function updateRiverCreature(dt) {
+    const u = viewport.unit;
+    const rH = Math.max(24 * u, arena.riverBottom - arena.riverTop);
+
+    if (riverCreatures.length < 2) {
+      riverDirector.spawnCooldown -= dt;
+      if (riverDirector.spawnCooldown <= 0) {
+        spawnRiverAnimal(false);
+        riverDirector.spawnCooldown = randRange(3.8, 6.2);
+        SoundFX.playSplash();
+      }
+    }
+
+    for (let i = riverCreatures.length - 1; i >= 0; i--) {
+      const rc = riverCreatures[i];
+      rc.swimPhase += dt * 6.5;
+      rc.x += rc.dir * rc.speed * dt;
+      const baseY = arena.riverTop + rH * rc.laneRatio;
+      rc.y = baseY + Math.sin(rc.swimPhase * 0.7) * 2.8 * u;
+
+      if (
+        (rc.dir === 1 && rc.x > arena.fenceRight + 46 * u) ||
+        (rc.dir === -1 && rc.x < arena.fenceLeft - 46 * u)
+      ) {
+        riverCreatures.splice(i, 1);
+      }
     }
   }
 
-  // ---- EVENTOS DE OVNI (SUPORTA MÚLTIPLOS OVNIS PARA ATÉ 3 GALINHAS) ----
-  function startUfoEvent(variant = 'galo') {
+  // ---- EVENTOS DE OVNI (SUPORTA MÚLTIPLOS OVNIS PARA ATÉ 5 GALOS) ----
+  function startUfoEvent() {
     if (countTotalBirds() >= MAX_BIRDS) return;
 
     const u = viewport.unit;
@@ -4464,7 +6564,7 @@
       tilt: 0,
       roosterDropProgress: 0,
       nextRoosterAngle: Math.atan2(player.y - dropSpot.y, player.x - dropSpot.x) + Math.PI,
-      variant
+      variant: 'galo'
     });
 
     SoundFX.playUfoEnter();
@@ -4589,6 +6689,37 @@
     if (player.stunGraceTimer > 0) {
       player.stunGraceTimer = Math.max(0, player.stunGraceTimer - dt);
     }
+    if (player.invulnTimer > 0) {
+      player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+    }
+    if (player.invincibleFxCooldown > 0) {
+      player.invincibleFxCooldown = Math.max(0, player.invincibleFxCooldown - dt);
+    }
+    if (player.damageFlash > 0) {
+      player.damageFlash = Math.max(0, player.damageFlash - dt * 2.6);
+    }
+
+    // Montado no Porco: empurra ETs do Modo Livre (lateral e emboscada) para fora do mapa ao encostar!
+    if (player.mountType === 'porco' && player.mountTimer > 0) {
+      if (alien.active && Math.hypot(player.x - alien.x, player.y - alien.y) <= player.radius + alien.radius + 20 * u) {
+        alien.active = false;
+        alien.respawnCooldown = 8.0;
+        SoundFX.playShieldBump();
+        SoundFX.playEtDefeat();
+        spawnSlimeBurst(alien.x, alien.y, 14);
+      }
+      if (alienAmbush.active) {
+        for (let si = alienAmbush.squad.length - 1; si >= 0; si--) {
+          const sq = alienAmbush.squad[si];
+          if (Math.hypot(player.x - sq.x, player.y - sq.y) <= player.radius + 26 * u) {
+            SoundFX.playShieldBump();
+            SoundFX.playEtDefeat();
+            spawnSlimeBurst(sq.x, sq.y, 14);
+            alienAmbush.squad.splice(si, 1);
+          }
+        }
+      }
+    }
 
     // Temporizador da montaria (Jacaré ou Capivara)
     if (player.mountTimer > 0) {
@@ -4660,9 +6791,11 @@
     const mountBoost =
       player.mountType === 'capivara' && player.mountTimer > 0
         ? 1.56
-        : player.mountType === 'jacare' && player.mountTimer > 0
-          ? 1.15
-          : 1.0;
+        : player.mountType === 'porco' && player.mountTimer > 0
+          ? 1.54
+          : player.mountType === 'jacare' && player.mountTimer > 0
+            ? 1.15
+            : 1.0;
     const slowFactor = player.slowTimer > 0 ? 0.52 : 1.0;
     const baseSpeed = 238 * u * slowFactor * Math.max(specialBoost, mountBoost * (isSpecialActive ? 1.2 : 1.0));
 
@@ -4765,12 +6898,18 @@
           });
         }
       } else if (selectedCharId === 'rango') {
-        // Rango: Rajada automática de metralhadora enquanto o Especial estiver ativo!
+        // Rango: Rajada automática (respeita arma selecionada no Modo Admin!)
         player.specialHopOffset = 0;
         player.specialVolleyTimer -= dt;
+        const activeW = getActiveWeapon();
         if (player.specialVolleyTimer <= 0) {
-          player.specialVolleyTimer = 0.145;
-          fireRangoBullet(randRange(-0.12, 0.12), true);
+          if (gameMode === 'arena' && isAdminMode && activeW !== 'gun') {
+            player.specialVolleyTimer = activeW === 'hatchet' ? 0.56 : 0.42;
+            fireArenaSpecialFan();
+          } else {
+            player.specialVolleyTimer = 0.145;
+            fireRangoBullet(randRange(-0.08, 0.08), true);
+          }
         }
         if (Math.random() < dt * 20) {
           particles.push({
@@ -4786,12 +6925,18 @@
           });
         }
       } else if (selectedCharId === 'rancho') {
-        // Rancho: Chuva de machadinhos em leque enquanto o Especial estiver ativo!
+        // Rancho: Chuva de machadinhos (ou arma selecionada no Modo Admin!)
         player.specialHopOffset = 0;
         player.specialVolleyTimer -= dt;
+        const activeW = getActiveWeapon();
         if (player.specialVolleyTimer <= 0) {
-          player.specialVolleyTimer = 0.56;
-          [-0.34, 0, 0.34].forEach((off) => throwRanchoHatchet(off, true));
+          if (gameMode === 'arena' && isAdminMode && activeW !== 'hatchet') {
+            player.specialVolleyTimer = activeW === 'gun' ? 0.16 : 0.42;
+            fireArenaSpecialFan();
+          } else {
+            player.specialVolleyTimer = 0.56;
+            [-0.34, 0, 0.34].forEach((off) => throwRanchoHatchet(off, true));
+          }
         }
         if (Math.random() < dt * 20) {
           particles.push({
@@ -4829,28 +6974,23 @@
     }
   }
 
-  // ---- IA DAS GALINHAS/GALOS (ATÉ 3 NO CENÁRIO, TEMPO DEMORADO E FUGA PELA ÁGUA) ----
+  // ---- IA DOS GALOS (ATÉ 5 NO CENÁRIO, TEMPO DEMORADO E FUGA PELA ÁGUA) ----
   function updateBirds(dt) {
     const u = viewport.unit;
-
-    // 1) Se ficar demorando para pegar galinha, aparece +1 (limite de 3 no cenário)
-    birdDirector.timeSinceLastCatch += dt;
-    if (birdDirector.timeSinceLastCatch >= 14.0 && countTotalBirds() < MAX_BIRDS) {
-      birdDirector.timeSinceLastCatch = 0;
-      startUfoEvent('galinha');
-      spawnFloatingText(
-        arena.minX + arena.width * 0.5,
-        arena.minY + 52 * u,
-        '+1 GALINHA NA ROÇA!',
-        '#ffe875',
-        '#4a2408'
-      );
+    if (gameMode === 'arena' && arenaRun.phase !== 'collect') {
+      return;
     }
 
-    // Garante sempre a quantidade mínima ativa (1 no início, 2 após montar jacaré/capivara)
+    // 1) Se ficar demorando para pegar galo, aparece +1 galo (limite de 5 no cenário)
+    birdDirector.timeSinceLastCatch += dt;
+    if (birdDirector.timeSinceLastCatch >= 10.0 && countTotalBirds() < MAX_BIRDS) {
+      birdDirector.timeSinceLastCatch = 0;
+      startUfoEvent('galo');
+    }
+
+    // Garante sempre a quantidade mínima ativa de galos
     if (countTotalBirds() < birdDirector.minTargetBirds) {
-      const nextVar = birds.some((b) => b.variant === 'galo') ? 'galinha' : 'galo';
-      startUfoEvent(nextVar);
+      startUfoEvent('galo');
     }
 
     // Verifica se o jogador está pegando galinhas muito rápido (para permitir fuga pela água!)
@@ -4938,13 +7078,6 @@
 
         // Conseguiu fugir pela lateral do rio!
         if (b.x < arena.fenceLeft - 16 * u || b.x > arena.fenceRight + 16 * u) {
-          spawnFloatingText(
-            clamp(b.x, arena.minX + 60 * u, arena.maxX - 60 * u),
-            arena.riverTop - 10 * u,
-            'FUGIU PELA ÁGUA!',
-            '#9ee8ff',
-            '#0d334a'
-          );
           birds.splice(bi, 1);
           continue;
         }
@@ -4963,7 +7096,6 @@
         b.escapeDir = b.x < arena.minX + arena.width * 0.5 ? -1 : 1;
         b.inWater = false;
         someoneEscapingWater = true;
-        spawnFloatingText(b.x, b.y - 18 * u, 'FUGINDO PELO RIO!', '#9ee8ff', '#0d334a');
         continue;
       }
 
@@ -5160,7 +7292,7 @@
      ------------------------------------------------------------------------ */
   function drawRooster34(x, y, facingX, runPhase, isFleeing, peckPhase, isPecking, scaleMultiplier = 1, variant = 'galo', inWater = false) {
     const u = viewport.unit * scaleMultiplier;
-    const isHen = variant === 'galinha';
+    const isHen = false;
     const bounce = inWater
       ? Math.sin(runPhase * 0.7) * 1.8 * u
       : (isFleeing ? Math.abs(Math.sin(runPhase)) * 3.2 * u : Math.abs(Math.sin(runPhase * 0.7)) * 1.2 * u);
@@ -5487,6 +7619,136 @@
     ctx.restore();
   }
 
+  // ---- DESENHO 3/4 DO PORCO E ESCUDO PROTETOR ----
+  function drawPorcoSprite(x, y, dir, phase, isMounted) {
+    const u = viewport.unit;
+    const bounce = Math.abs(Math.sin(phase)) * (isMounted ? 3.2 : 2.2) * u;
+    const step = Math.sin(phase * 1.25) * 4.2 * u;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir, 1);
+
+    // Sombra no chão
+    ctx.fillStyle = 'rgba(14, 34, 9, 0.30)';
+    ctx.beginPath();
+    ctx.ellipse(0, 14 * u, 19 * u, 7 * u, 0, 0, TAU);
+    ctx.fill();
+
+    // Patinhas curtas com casquinhos escuros
+    ctx.fillStyle = '#eb84a6';
+    ctx.strokeStyle = '#6e233c';
+    ctx.lineWidth = 1.2 * u;
+    ctx.beginPath();
+    ctx.roundRect(-11 * u - step, 6 * u, 4.4 * u, 8 * u, 1.8 * u);
+    ctx.roundRect(7 * u + step, 6 * u, 4.4 * u, 8 * u, 1.8 * u);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#40262a';
+    ctx.fillRect(-11 * u - step, 11.5 * u, 4.4 * u, 2.5 * u);
+    ctx.fillRect(7 * u + step, 11.5 * u, 4.4 * u, 2.5 * u);
+
+    ctx.translate(0, -bounce);
+
+    // Rabinho enrolado fofo
+    ctx.strokeStyle = '#d9648c';
+    ctx.lineWidth = 2.4 * u;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(-17.5 * u, 0.5 * u, 3.8 * u, 0.4, Math.PI * 1.85);
+    ctx.stroke();
+
+    // Corpo roliço rosa do porco
+    const pigGrad = ctx.createRadialGradient(-2 * u, 0, 2 * u, 0, 3 * u, 19 * u);
+    pigGrad.addColorStop(0, '#ffc4d7');
+    pigGrad.addColorStop(0.6, '#ff96b7');
+    pigGrad.addColorStop(1, '#db658a');
+    ctx.fillStyle = pigGrad;
+    ctx.strokeStyle = '#752540';
+    ctx.lineWidth = 1.7 * u;
+    ctx.beginPath();
+    ctx.ellipse(-1 * u, 3 * u, 15.5 * u, 10.5 * u, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+
+    // Manchinha fofa no lombo
+    ctx.fillStyle = 'rgba(186, 84, 120, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(-7 * u, 1 * u, 4.8 * u, 3.2 * u, -0.3, 0, TAU);
+    ctx.fill();
+
+    // Cabeça arredondada
+    ctx.fillStyle = '#ffa8c4';
+    ctx.beginPath();
+    ctx.arc(11 * u, -1 * u, 8.8 * u, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+
+    // Orelhas caidinhas
+    ctx.fillStyle = '#ed789d';
+    ctx.beginPath();
+    ctx.ellipse(6.5 * u, -8.2 * u, 3.6 * u, 4.8 * u, -0.45, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+
+    // Focinho achatado rosa claro com duas narinas
+    ctx.fillStyle = '#ffd1e0';
+    ctx.beginPath();
+    ctx.ellipse(19 * u, 0.2 * u, 3.8 * u, 4.8 * u, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#752540';
+    ctx.beginPath();
+    ctx.arc(18.5 * u, -1.2 * u, 1.0 * u, 0, TAU);
+    ctx.arc(18.5 * u, 1.6 * u, 1.0 * u, 0, TAU);
+    ctx.fill();
+
+    // Olhinho esperto
+    ctx.fillStyle = '#240c14';
+    ctx.beginPath();
+    ctx.arc(13.5 * u, -3.5 * u, 1.8 * u, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(14.0 * u, -4.1 * u, 0.65 * u, 0, TAU);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawPigShield(x, y) {
+    const u = viewport.unit;
+    const pulse = 1 + Math.sin(perfTime * 9) * 0.05;
+    const r = 30 * u * pulse;
+
+    ctx.save();
+    ctx.translate(x, y - 4 * u);
+
+    const shieldGrad = ctx.createRadialGradient(0, 0, r * 0.45, 0, 0, r);
+    shieldGrad.addColorStop(0, 'rgba(255, 190, 230, 0.05)');
+    shieldGrad.addColorStop(0.75, 'rgba(255, 130, 200, 0.24)');
+    shieldGrad.addColorStop(1, 'rgba(255, 224, 130, 0.56)');
+
+    ctx.fillStyle = shieldGrad;
+    ctx.strokeStyle = 'rgba(255, 214, 240, 0.88)';
+    ctx.lineWidth = 2.4 * u;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+
+    // Orbitas energéticas girando no escudo do Porco
+    for (let i = 0; i < 3; i++) {
+      const a = perfTime * 4.8 + (i / 3) * TAU;
+      ctx.fillStyle = i % 2 === 0 ? '#ffe46b' : '#ff9ee0';
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 3.2 * u, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawRiverDynamic() {
     const u = viewport.unit;
     const fL = arena.fenceLeft;
@@ -5513,24 +7775,33 @@
     }
     ctx.restore();
 
-    // Desenha o Jacaré ou Capivara nadando no rio
-    if (riverCreature.active) {
-      if (riverCreature.type === 'jacare') {
-        drawJacareSprite(riverCreature.x, riverCreature.y, riverCreature.dir, riverCreature.swimPhase, false);
-      } else {
-        drawCapivaraSprite(riverCreature.x, riverCreature.y, riverCreature.dir, riverCreature.swimPhase, false);
-      }
-
-      // Etiqueta chamativa acima do animal do rio
+    // Desenha os Jacarés e Capivaras nadando no rio com recorte suave nas margens e marola
+    if (riverCreatures.length > 0) {
       ctx.save();
-      ctx.font = `900 ${Math.round(10.5 * u)}px "Trebuchet MS", sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.lineWidth = 2.8 * u;
-      ctx.strokeStyle = '#0d2e3d';
-      ctx.fillStyle = riverCreature.type === 'jacare' ? '#8dff9b' : '#ffe278';
-      const hint = riverCreature.type === 'jacare' ? 'JACARÉ (IMUNE)' : 'CAPIVARA (VELOZ)';
-      ctx.strokeText(hint, riverCreature.x, riverCreature.y - 16 * u);
-      ctx.fillText(hint, riverCreature.x, riverCreature.y - 16 * u);
+      ctx.beginPath();
+      ctx.rect(fL + 2 * u, rTop - 22 * u, Math.max(20, (fR - fL) - 4 * u), rH + 40 * u);
+      ctx.clip();
+
+      riverCreatures.forEach((rc) => {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(235, 252, 255, 0.65)';
+        ctx.lineWidth = 1.6 * u;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(rc.x - rc.dir * 12 * u, rc.y - 3 * u);
+        ctx.lineTo(rc.x - rc.dir * 27 * u, rc.y - 9 * u);
+        ctx.moveTo(rc.x - rc.dir * 12 * u, rc.y + 3 * u);
+        ctx.lineTo(rc.x - rc.dir * 27 * u, rc.y + 9 * u);
+        ctx.stroke();
+        ctx.restore();
+
+        if (rc.type === 'jacare') {
+          drawJacareSprite(rc.x, rc.y, rc.dir, rc.swimPhase, false);
+        } else {
+          drawCapivaraSprite(rc.x, rc.y, rc.dir, rc.swimPhase, false);
+        }
+      });
+
       ctx.restore();
     }
   }
@@ -5567,6 +7838,52 @@
         ctx.beginPath();
         ctx.arc(3.5 * u, -0.5 * u, 1.3 * u, 0, TAU);
         ctx.fill();
+        ctx.restore();
+      } else if (pr.kind === 'arrow') {
+        // Flecha veloz com ponta de aço e penas vermelhas
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+        ctx.rotate(pr.angle);
+        const s = pr.special ? 1.15 : 1.0;
+
+        // Rastro luminoso da flecha
+        ctx.strokeStyle = pr.special ? 'rgba(255, 230, 120, 0.65)' : 'rgba(255, 255, 255, 0.52)';
+        ctx.lineWidth = 2.4 * u * s;
+        ctx.beginPath();
+        ctx.moveTo(-22 * u * s, 0);
+        ctx.lineTo(-9 * u * s, 0);
+        ctx.stroke();
+
+        // Haste de madeira
+        ctx.strokeStyle = '#b57838';
+        ctx.lineWidth = 2.6 * u * s;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-11 * u * s, 0);
+        ctx.lineTo(8 * u * s, 0);
+        ctx.stroke();
+
+        // Penas traseiras
+        ctx.fillStyle = pr.special ? '#ffaa33' : '#e0392b';
+        ctx.beginPath();
+        ctx.moveTo(-9 * u * s, 0);
+        ctx.lineTo(-14 * u * s, -4.2 * u * s);
+        ctx.lineTo(-11.5 * u * s, 0);
+        ctx.lineTo(-14 * u * s, 4.2 * u * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // Ponta de aço afiada
+        ctx.fillStyle = '#dce7f0';
+        ctx.strokeStyle = '#33414d';
+        ctx.lineWidth = 1.2 * u;
+        ctx.beginPath();
+        ctx.moveTo(6.5 * u * s, -3.8 * u * s);
+        ctx.lineTo(14.5 * u * s, 0);
+        ctx.lineTo(6.5 * u * s, 3.8 * u * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
         ctx.restore();
       } else {
         // Machadinho / cutelo giratório do Rancho (cozinheiro)
@@ -5637,9 +7954,16 @@
     const isJose = selectedCharId === 'jose';
     const isRango = selectedCharId === 'rango';
     const isRancho = selectedCharId === 'rancho';
+    const activeWeapon = getActiveWeapon();
+    const hasGun = activeWeapon === 'gun';
+    const hasHatchet = activeWeapon === 'hatchet';
+    const hasBow = activeWeapon === 'arrow';
     const isSlowed = player.slowTimer > 0;
     const isSpecial = player.specialActiveTimer > 0;
     const hopOffset = player.specialHopOffset;
+
+    // Pisca suavemente durante invulnerabilidade pós-dano
+    const blinkAlpha = player.invulnTimer > 0 && Math.floor(perfTime * 18) % 2 === 0 ? 0.52 : 1;
 
     // 0) Rastro visual do Especial de Corrida Rápida do Sr Miguel
     if (isSpecial && isMiguel && player.trailHistory.length > 0) {
@@ -5713,6 +8037,19 @@
     ctx.ellipse(player.x, player.y + 15 * u, 14.5 * u * shadowScale, 6.2 * u * shadowScale, 0, 0, TAU);
     ctx.fill();
 
+    if (isAdminMode && isAdminInvincible) {
+      const pulseAura = 1 + Math.sin(perfTime * 7) * 0.06;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 226, 94, 0.92)';
+      ctx.fillStyle = 'rgba(255, 220, 90, 0.14)';
+      ctx.lineWidth = 2.4 * u;
+      ctx.beginPath();
+      ctx.ellipse(player.x, player.y + 14 * u, 22 * u * pulseAura, 9.5 * u * pulseAura, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (isSpecial) {
       ctx.strokeStyle = isMiguel
         ? 'rgba(255, 214, 74, 0.75)'
@@ -5761,16 +8098,19 @@
       ? Math.sin((player.grabVisualTimer / 0.25) * Math.PI) * 9 * u
       : 0;
 
-    // Desenha o Jacaré ou Capivara por baixo quando o fazendeiro estiver montado!
+    // Desenha o Jacaré, Capivara ou Porco por baixo quando o fazendeiro estiver montado!
     if (isMounted) {
       if (player.mountType === 'jacare') {
         drawJacareSprite(player.x, player.y + 3 * u - hopOffset * 0.5, player.facingX, player.mountStepPhase, true);
+      } else if (player.mountType === 'porco') {
+        drawPorcoSprite(player.x, player.y + 3 * u - hopOffset * 0.5, player.facingX, player.mountStepPhase, true);
       } else {
         drawCapivaraSprite(player.x, player.y + 3 * u - hopOffset * 0.5, player.facingX, player.mountStepPhase, true);
       }
     }
 
     ctx.save();
+    ctx.globalAlpha = blinkAlpha;
     ctx.translate(player.x, player.y - totalLift);
     ctx.scale(player.facingX, 1);
 
@@ -5941,14 +8281,16 @@
       });
     }
 
-    // 6) Braço da frente (+ arma do Rango ou machadinho do Rancho)
+    // 6) Braço da frente (+ arma escolhida ou assinatura)
     ctx.save();
     ctx.translate(-6.8 * u, -2 * u);
-    const frontArmRot = isRango
+    const frontArmRot = hasGun
       ? -0.22
-      : isRancho
+      : hasHatchet
         ? (step * 0.35 - (player.weaponRecoil > 0 ? player.weaponRecoil * 1.15 : 0))
-        : (isHoppingAir ? 0.55 : (step * 0.45 - (grabReach > 0 ? 0.85 : 0)));
+        : hasBow
+          ? -0.35
+          : (isHoppingAir ? 0.55 : (step * 0.45 - (grabReach > 0 ? 0.85 : 0)));
     ctx.rotate(frontArmRot);
     ctx.fillStyle = shirtColor;
     ctx.strokeStyle = shirtStroke;
@@ -5965,8 +8307,8 @@
     ctx.fill();
     ctx.stroke();
 
-    // Machadinho na mão do Rancho (cozinheiro)
-    if (isRancho) {
+    // Machadinho na mão (Rancho ou Miguel/José com machados na Arena)
+    if (hasHatchet) {
       ctx.save();
       ctx.translate(1.5 * u, 10 * u);
       ctx.rotate(-0.65);
@@ -5993,8 +8335,37 @@
     }
     ctx.restore();
 
-    // Metralhadora do Rango (exército) posicionada na frente do tronco
-    if (isRango) {
+    // Arco e Flecha na mão (Miguel/José com flechas na Arena)
+    if (hasBow) {
+      const pull = player.weaponRecoil * 3.5 * u;
+      ctx.save();
+      ctx.translate(8.5 * u, 1 * u);
+      ctx.strokeStyle = '#733d12';
+      ctx.lineWidth = 3.0 * u;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(-4 * u, 0, 12.5 * u, -1.05, 1.05);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fff5db';
+      ctx.lineWidth = 1.2 * u;
+      ctx.beginPath();
+      ctx.moveTo(2.2 * u, -10.8 * u);
+      ctx.lineTo(-0.5 * u - pull, 0);
+      ctx.lineTo(2.2 * u, 10.8 * u);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#c4833d';
+      ctx.lineWidth = 2 * u;
+      ctx.beginPath();
+      ctx.moveTo(-0.5 * u - pull, 0);
+      ctx.lineTo(13 * u - pull * 0.4, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Metralhadora (Rango ou Miguel/José com metralhadora na Arena)
+    if (hasGun) {
       const kick = player.weaponRecoil * 3.8 * u;
       ctx.save();
       ctx.translate(2.5 * u - kick, 2.5 * u);
@@ -6242,9 +8613,14 @@
 
     ctx.restore();
 
+    // Escudo protetor giratório quando montado no Porco
+    if (isMounted && player.mountType === 'porco') {
+      drawPigShield(player.x, player.y - hopOffset * 0.5);
+    }
+
     if (isSlowed || player.stunTimer > 0) {
-      ctx.save();
       if (player.stunTimer > 0) {
+        ctx.save();
         ctx.fillStyle = 'rgba(90, 255, 58, 0.45)';
         ctx.strokeStyle = '#1e780c';
         ctx.lineWidth = 2 * u;
@@ -6252,31 +8628,280 @@
         ctx.ellipse(player.x, player.y + 6 * u, 16 * u, 13 * u, 0, 0, TAU);
         ctx.fill();
         ctx.stroke();
+        ctx.restore();
       }
-      ctx.font = `900 ${Math.round(11.5 * u)}px "Trebuchet MS", sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.lineWidth = 3 * u;
-      ctx.strokeStyle = '#123608';
-      ctx.fillStyle = '#80ff5e';
-      const labelY = player.y - 34 * u - totalLift;
-      const statusLabel = player.stunTimer > 0 ? 'PARALISADO!' : 'GOSMA! LENTO';
-      ctx.strokeText(statusLabel, player.x, labelY);
-      ctx.fillText(statusLabel, player.x, labelY);
-      ctx.restore();
     } else if (isMounted) {
+      const maxMountDur = player.mountType === 'capivara' ? 8.5 : 9.5;
+      const pct = clamp(player.mountTimer / maxMountDur, 0, 1);
+      const barW = 24 * u;
+      const barH = 3.5 * u;
+      const barX = player.x - barW * 0.5;
+      const barY = player.y - 36 * u - totalLift;
       ctx.save();
-      ctx.font = `900 ${Math.round(11 * u)}px "Trebuchet MS", sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.lineWidth = 3 * u;
-      ctx.strokeStyle = '#12290a';
-      ctx.fillStyle = player.mountType === 'jacare' ? '#8cff9d' : '#ffe278';
-      const mLabel =
-        player.mountType === 'jacare'
-          ? `JACARÉ IMUNE ${player.mountTimer.toFixed(1)}s`
-          : `CAPIVARA ${player.mountTimer.toFixed(1)}s`;
-      ctx.strokeText(mLabel, player.x, player.y - 34 * u - totalLift);
-      ctx.fillText(mLabel, player.x, player.y - 34 * u - totalLift);
+      ctx.fillStyle = 'rgba(18, 28, 10, 0.65)';
+      ctx.beginPath();
+      ctx.roundRect(barX - 1 * u, barY - 1 * u, barW + 2 * u, barH + 2 * u, 2 * u);
+      ctx.fill();
+      ctx.fillStyle = player.mountType === 'jacare'
+        ? '#8cff9d'
+        : player.mountType === 'porco'
+          ? '#ffb3e6'
+          : '#ffe278';
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, barW * pct, barH, 1.5 * u);
+      ctx.fill();
       ctx.restore();
+    }
+  }
+
+  // Helper detalhado para desenhar corpo do ET (Modo Livre + variantes de Arena: scout, blaster, brute)
+  function drawAlienCharacter(x, y, side, opts = {}) {
+    const sc = opts.scale || 1;
+    const u = viewport.unit * sc;
+    const facing = side === -1 ? 1 : -1;
+    const walk = opts.walkPhase || 0;
+    const bob = opts.flyingOut ? 0 : Math.sin(perfTime * 8 + y * 0.05) * 1.8 * u;
+    const variant = opts.variant || (opts.hasMinigun ? 'blaster' : 'classic');
+    const isBrute = variant === 'brute';
+    const isBlaster = variant === 'blaster';
+
+    ctx.save();
+    ctx.translate(x, y + bob);
+    if (opts.rot) ctx.rotate(opts.rot);
+    ctx.scale(facing, 1);
+
+    if (opts.teleportTimer > 0) {
+      const beamAlpha = clamp(opts.teleportTimer / 0.52, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = beamAlpha * 0.72;
+      ctx.fillStyle = '#5effd8';
+      ctx.fillRect(-13 * u, -62 * u, 26 * u, 74 * u);
+      ctx.strokeStyle = '#baffef';
+      ctx.lineWidth = 2 * u;
+      ctx.beginPath();
+      ctx.ellipse(0, 13 * u, 16 * u, 7 * u, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+      ctx.globalAlpha = 1 - beamAlpha * 0.65;
+    }
+
+    // Sombra
+    if (!opts.flyingOut) {
+      ctx.fillStyle = 'rgba(12, 28, 10, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(0, 16 * u, 13.5 * u, 5.8 * u, 0, 0, TAU);
+      ctx.fill();
+    }
+
+    // Mochila a jato (Jetpack) nas costas
+    ctx.fillStyle = '#536270';
+    ctx.strokeStyle = '#1f262e';
+    ctx.lineWidth = 1.3 * u;
+    ctx.beginPath();
+    ctx.roundRect(-12.5 * u, -2 * u, 5.5 * u, 12 * u, 2.2 * u);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = isBrute ? '#ff6942' : '#4effb5';
+    ctx.beginPath();
+    ctx.ellipse(-9.8 * u, 11.5 * u, 2.2 * u, 3.4 * u, 0, 0, TAU);
+    ctx.fill();
+
+    // Pernas e botas espaciais animadas
+    const step = Math.sin(walk) * 4.2 * u;
+    ctx.fillStyle = isBrute ? '#3a1a24' : '#3d226b';
+    ctx.strokeStyle = '#1c0f33';
+    ctx.lineWidth = 1.2 * u;
+    ctx.beginPath();
+    ctx.roundRect(-6.5 * u - step * 0.5, 11 * u, 5 * u, 5.5 * u, 2 * u);
+    ctx.roundRect(1.5 * u + step * 0.5, 11 * u, 5 * u, 5.5 * u, 2 * u);
+    ctx.fill();
+    ctx.stroke();
+
+    // Traje espacial metálico com ombreiras
+    const suitMain = isBrute ? '#8c1d32' : isBlaster ? '#245ea8' : (opts.hasMinigun ? '#552599' : '#6c3bb8');
+    const suitStroke = isBrute ? '#3d0813' : isBlaster ? '#102d54' : '#2d1457';
+    ctx.fillStyle = suitMain;
+    ctx.strokeStyle = suitStroke;
+    ctx.lineWidth = 1.6 * u;
+    ctx.beginPath();
+    ctx.roundRect(-8.8 * u, -1 * u, 17.6 * u, 14 * u, 5 * u);
+    ctx.fill();
+    ctx.stroke();
+
+    // Ombreiras e reator luminoso no peito
+    ctx.fillStyle = '#cfdce8';
+    ctx.beginPath();
+    ctx.ellipse(0, 0.5 * u, 9.2 * u, 3.2 * u, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = isBrute ? '#ff594a' : '#5cffd6';
+    ctx.strokeStyle = '#193b33';
+    ctx.lineWidth = 1.1 * u;
+    ctx.beginPath();
+    ctx.arc(1.5 * u, 5.5 * u, 3.0 * u, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+
+    // Antenas luminosas duplas
+    ctx.strokeStyle = isBrute ? '#ff8b38' : '#3ca127';
+    ctx.lineWidth = 1.8 * u;
+    ctx.beginPath();
+    ctx.moveTo(-4 * u, -20 * u);
+    ctx.lineTo(-7.5 * u, -26.5 * u);
+    ctx.moveTo(4 * u, -20 * u);
+    ctx.lineTo(7.5 * u, -26.5 * u);
+    ctx.stroke();
+
+    ctx.fillStyle = opts.hasMinigun || isBrute ? '#ff4f4f' : '#7dff59';
+    ctx.beginPath();
+    ctx.arc(-7.5 * u, -27 * u, 2.5 * u, 0, TAU);
+    ctx.arc(7.5 * u, -27 * u, 2.5 * u, 0, TAU);
+    ctx.fill();
+
+    // Cabeça do ET com textura cósmica
+    const headGrad = ctx.createRadialGradient(2 * u, -13 * u, 2 * u, 0, -11 * u, 13 * u);
+    if (isBrute) {
+      headGrad.addColorStop(0, '#c8ff8c');
+      headGrad.addColorStop(0.65, '#4fb832');
+      headGrad.addColorStop(1, '#266914');
+    } else {
+      headGrad.addColorStop(0, '#b5ff88');
+      headGrad.addColorStop(0.65, '#56cc3b');
+      headGrad.addColorStop(1, '#2f851e');
+    }
+
+    ctx.fillStyle = headGrad;
+    ctx.strokeStyle = '#1d5711';
+    ctx.lineWidth = 1.6 * u;
+    ctx.beginPath();
+    ctx.ellipse(0, -11.5 * u, 11.2 * u, 10.2 * u, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+
+    // Manchinhas espaciais na testa
+    ctx.fillStyle = 'rgba(26, 94, 14, 0.35)';
+    ctx.beginPath();
+    ctx.arc(-5 * u, -17 * u, 1.8 * u, 0, TAU);
+    ctx.arc(2 * u, -18.5 * u, 1.3 * u, 0, TAU);
+    ctx.fill();
+
+    // Visor tático / Olhos cósmicos
+    if (opts.hasMinigun || isBlaster || isBrute) {
+      ctx.fillStyle = isBlaster ? '#3be8ff' : '#ff3838';
+      ctx.strokeStyle = isBlaster ? '#0b3e5c' : '#5c0b0b';
+      ctx.lineWidth = 1.2 * u;
+      ctx.beginPath();
+      ctx.roundRect(-7.5 * u, -14.2 * u, 16.5 * u, 5.2 * u, 2.6 * u);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.fillRect(-5 * u, -13.2 * u, 8.5 * u, 1.5 * u);
+    } else {
+      ctx.fillStyle = '#11161c';
+      ctx.beginPath();
+      ctx.ellipse(-3.5 * u, -11 * u, 3.2 * u, 4.5 * u, -0.28, 0, TAU);
+      ctx.ellipse(4.5 * u, -11 * u, 3.2 * u, 4.5 * u, 0.28, 0, TAU);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-2.5 * u, -12.8 * u, 1.1 * u, 0, TAU);
+      ctx.arc(5.3 * u, -12.8 * u, 1.1 * u, 0, TAU);
+      ctx.fill();
+    }
+
+    // Boca + capacete de vidro translúcido ao redor da cabeça
+    ctx.strokeStyle = '#194d0e';
+    ctx.lineWidth = 1.3 * u;
+    ctx.beginPath();
+    ctx.arc(1 * u, -6.5 * u, 3.2 * u, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(180, 248, 255, 0.55)';
+    ctx.lineWidth = 1.8 * u;
+    ctx.beginPath();
+    ctx.ellipse(0, -11.5 * u, 13.4 * u, 12.2 * u, 0, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(-5 * u, -18 * u, 4.2 * u, 1.6 * u, -0.4, 0, TAU);
+    ctx.fill();
+
+    if (opts.hasMinigun || opts.hasPlasmaGun) {
+      // Arma espacial (metralhadora de gosma ou blaster de plasma)
+      const kick = (opts.recoil || 0) * 3.5 * u;
+      ctx.save();
+      ctx.translate(4 * u - kick, 3 * u);
+
+      ctx.fillStyle = '#4f5d6b';
+      ctx.strokeStyle = '#202830';
+      ctx.lineWidth = 1.4 * u;
+      ctx.beginPath();
+      ctx.roundRect(-2 * u, -3.5 * u, 13 * u, 7.5 * u, 2.2 * u);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isBlaster ? '#3df2ff' : '#5eff3d';
+      ctx.strokeStyle = isBlaster ? '#0a516e' : '#1b690c';
+      ctx.lineWidth = 1.2 * u;
+      ctx.beginPath();
+      ctx.roundRect(1 * u, -7.8 * u, 7.5 * u, 4.8 * u, 2 * u);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#8b9bab';
+      ctx.strokeStyle = '#232c36';
+      ctx.lineWidth = 1.1 * u;
+      ctx.fillRect(10.5 * u, -2.8 * u, 8 * u, 2.1 * u);
+      ctx.strokeRect(10.5 * u, -2.8 * u, 8 * u, 2.1 * u);
+      ctx.fillRect(10.5 * u, 0.4 * u, 8 * u, 2.1 * u);
+      ctx.strokeRect(10.5 * u, 0.4 * u, 8 * u, 2.1 * u);
+
+      if (opts.recoil > 0.4) {
+        ctx.fillStyle = isBlaster ? 'rgba(90, 240, 255, 0.88)' : 'rgba(130, 255, 85, 0.85)';
+        ctx.beginPath();
+        ctx.arc(20 * u, 0, 4.8 * u, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#56cc3b';
+      ctx.strokeStyle = '#1d5711';
+      ctx.lineWidth = 1.3 * u;
+      ctx.beginPath();
+      ctx.arc(11.5 * u, 2 * u, 3.5 * u, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      if (opts.holdingSlime) {
+        ctx.fillStyle = '#6aff47';
+        ctx.strokeStyle = '#1c6e0a';
+        ctx.beginPath();
+        ctx.arc(14 * u, -2 * u, 5.5 * u, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    if (opts.hitFlash > 0) {
+      ctx.globalAlpha = 0.65;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, -6 * u, 16 * u, 0, TAU);
+      ctx.fill();
+    }
+
+    ctx.restore();
+
+    // Barra de vida compacta acima dos ETs das Arenas quando já sofreram dano
+    if (opts.hpMax > 0 && opts.hp < opts.hpMax && !opts.flyingOut) {
+      const bw = 24 * u;
+      const bh = 4 * u;
+      const bx = x - bw * 0.5;
+      const by = y - 34 * u * sc;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+      ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+      ctx.fillStyle = '#5cff6b';
+      ctx.fillRect(bx, by, bw * clamp(opts.hp / opts.hpMax, 0, 1), bh);
     }
   }
 
@@ -6362,163 +8987,9 @@
       ctx.restore();
     });
 
-    // Helper para desenhar corpo do ET (normal fixo ou armado com metralhadora de gosma)
-    const drawAlienCharacter = (x, y, side, opts) => {
-      const facing = side === -1 ? 1 : -1;
-      const bob = Math.sin(perfTime * 8 + y * 0.05) * 2 * u;
-
-      ctx.save();
-      ctx.translate(x, y + bob);
-      ctx.scale(facing, 1);
-
-      // Sombra
-      ctx.fillStyle = 'rgba(12, 28, 10, 0.32)';
-      ctx.beginPath();
-      ctx.ellipse(0, 15 * u, 13 * u, 5.5 * u, 0, 0, TAU);
-      ctx.fill();
-
-      // Traje espacial
-      ctx.fillStyle = opts.hasMinigun ? '#4c268a' : '#6c3bb8';
-      ctx.strokeStyle = '#2d1457';
-      ctx.lineWidth = 1.6 * u;
-      ctx.beginPath();
-      ctx.roundRect(-8 * u, 0, 16 * u, 14 * u, 5 * u);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#cfdce8';
-      ctx.beginPath();
-      ctx.ellipse(0, 1 * u, 8.5 * u, 3 * u, 0, 0, TAU);
-      ctx.fill();
-
-      // Antenas luminosas
-      ctx.strokeStyle = '#3ca127';
-      ctx.lineWidth = 1.8 * u;
-      ctx.beginPath();
-      ctx.moveTo(-4 * u, -20 * u);
-      ctx.lineTo(-7 * u, -26 * u);
-      ctx.moveTo(4 * u, -20 * u);
-      ctx.lineTo(7 * u, -26 * u);
-      ctx.stroke();
-
-      ctx.fillStyle = opts.hasMinigun ? '#ff5e5e' : '#7dff59';
-      ctx.beginPath();
-      ctx.arc(-7 * u, -26.5 * u, 2.4 * u, 0, TAU);
-      ctx.arc(7 * u, -26.5 * u, 2.4 * u, 0, TAU);
-      ctx.fill();
-
-      // Cabeça verde do ET
-      const headGrad = ctx.createRadialGradient(2 * u, -13 * u, 2 * u, 0, -11 * u, 13 * u);
-      headGrad.addColorStop(0, '#a8ff78');
-      headGrad.addColorStop(0.65, '#56cc3b');
-      headGrad.addColorStop(1, '#2f851e');
-
-      ctx.fillStyle = headGrad;
-      ctx.strokeStyle = '#1d5711';
-      ctx.lineWidth = 1.6 * u;
-      ctx.beginPath();
-      ctx.ellipse(0, -11.5 * u, 11 * u, 10 * u, 0, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
-
-      // Olhos cósmicos (ou visor tático vermelho nos ETs da emboscada)
-      if (opts.hasMinigun) {
-        ctx.fillStyle = '#ff3838';
-        ctx.strokeStyle = '#5c0b0b';
-        ctx.lineWidth = 1.2 * u;
-        ctx.beginPath();
-        ctx.roundRect(-7.5 * u, -14.2 * u, 16 * u, 5.2 * u, 2.6 * u);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = 'rgba(255, 220, 220, 0.65)';
-        ctx.fillRect(-5 * u, -13.2 * u, 8 * u, 1.4 * u);
-      } else {
-        ctx.fillStyle = '#11161c';
-        ctx.beginPath();
-        ctx.ellipse(-3.5 * u, -11 * u, 3.2 * u, 4.5 * u, -0.28, 0, TAU);
-        ctx.ellipse(4.5 * u, -11 * u, 3.2 * u, 4.5 * u, 0.28, 0, TAU);
-        ctx.fill();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(-2.5 * u, -12.8 * u, 1.1 * u, 0, TAU);
-        ctx.arc(5.3 * u, -12.8 * u, 1.1 * u, 0, TAU);
-        ctx.fill();
-      }
-
-      // Boca
-      ctx.strokeStyle = '#194d0e';
-      ctx.lineWidth = 1.3 * u;
-      ctx.beginPath();
-      ctx.arc(1 * u, -6.5 * u, 3.2 * u, 0.15, Math.PI - 0.15);
-      ctx.stroke();
-
-      if (opts.hasMinigun) {
-        // Metralhadora de gosma verde com tambor giratório e recuo
-        const kick = (opts.recoil || 0) * 3.5 * u;
-        ctx.save();
-        ctx.translate(4 * u - kick, 3 * u);
-
-        // Corpo metálico da metralhadora
-        ctx.fillStyle = '#4f5d6b';
-        ctx.strokeStyle = '#202830';
-        ctx.lineWidth = 1.4 * u;
-        ctx.beginPath();
-        ctx.roundRect(-2 * u, -3.5 * u, 13 * u, 7.5 * u, 2.2 * u);
-        ctx.fill();
-        ctx.stroke();
-
-        // Tanque transparente cheio de gosma verde brilhante em cima da arma
-        ctx.fillStyle = '#5eff3d';
-        ctx.strokeStyle = '#1b690c';
-        ctx.lineWidth = 1.2 * u;
-        ctx.beginPath();
-        ctx.roundRect(1 * u, -7.8 * u, 7.5 * u, 4.8 * u, 2 * u);
-        ctx.fill();
-        ctx.stroke();
-
-        // Canos da metralhadora
-        ctx.fillStyle = '#8b9bab';
-        ctx.strokeStyle = '#232c36';
-        ctx.lineWidth = 1.1 * u;
-        ctx.fillRect(10.5 * u, -2.8 * u, 8 * u, 2.1 * u);
-        ctx.strokeRect(10.5 * u, -2.8 * u, 8 * u, 2.1 * u);
-        ctx.fillRect(10.5 * u, 0.4 * u, 8 * u, 2.1 * u);
-        ctx.strokeRect(10.5 * u, 0.4 * u, 8 * u, 2.1 * u);
-
-        // Clarão verde na ponta ao disparar
-        if (opts.recoil > 0.4) {
-          ctx.fillStyle = 'rgba(130, 255, 85, 0.85)';
-          ctx.beginPath();
-          ctx.arc(20 * u, 0, 4.5 * u, 0, TAU);
-          ctx.fill();
-        }
-        ctx.restore();
-      } else {
-        // Mão segurando a bola de gosma verde do ET fixo
-        ctx.fillStyle = '#56cc3b';
-        ctx.strokeStyle = '#1d5711';
-        ctx.lineWidth = 1.3 * u;
-        ctx.beginPath();
-        ctx.arc(11.5 * u, 2 * u, 3.5 * u, 0, TAU);
-        ctx.fill();
-        ctx.stroke();
-
-        if (opts.holdingSlime) {
-          ctx.fillStyle = '#6aff47';
-          ctx.strokeStyle = '#1c6e0a';
-          ctx.beginPath();
-          ctx.arc(14 * u, -2 * u, 5.5 * u, 0, TAU);
-          ctx.fill();
-          ctx.stroke();
-        }
-      }
-
-      ctx.restore();
-    };
-
-    // 3) ET fixo na lateral jogando gosmas
-    if (alien.active && !alienAmbush.active) {
+    // Helper de desenho movido para drawAlienCharacter() global para uso nas Arenas também
+    // 3) ET fixo na lateral jogando gosmas (Modo Livre)
+    if (gameMode === 'free' && alien.active && !alienAmbush.active) {
       const windingUp = alien.phase === 'fixed' && alien.windupTimer > 0;
       drawAlienCharacter(alien.x, alien.y, alien.side, {
         hasMinigun: false,
@@ -6547,6 +9018,468 @@
         });
       });
     }
+  }
+
+  function drawHeartPickups() {
+    const u = viewport.unit;
+    heartPickups.forEach((hpItem) => {
+      const fade = hpItem.life > hpItem.maxLife - 2.0 ? (hpItem.maxLife - hpItem.life) / 2.0 : 1;
+      const bob = Math.sin(hpItem.bobPhase) * 3.5 * u;
+      const haloPulse = 1 + Math.sin(perfTime * 6 + hpItem.bobPhase) * 0.12;
+      ctx.save();
+      ctx.globalAlpha = clamp(fade, 0, 1);
+      ctx.translate(hpItem.x, hpItem.y + bob);
+
+      // Brilho dourado/rosa em volta do coração para facilitar a visualização
+      ctx.fillStyle = 'rgba(255, 110, 145, 0.34)';
+      ctx.strokeStyle = 'rgba(255, 224, 150, 0.75)';
+      ctx.lineWidth = 1.6 * u;
+      ctx.beginPath();
+      ctx.arc(0, -bob * 0.4, 17 * u * haloPulse, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      // Coração estilizado
+      const s = 1.08 * u;
+      ctx.fillStyle = '#ff3b5c';
+      ctx.strokeStyle = '#6b0a1c';
+      ctx.lineWidth = 1.8 * u;
+      ctx.beginPath();
+      ctx.moveTo(0, 7 * s);
+      ctx.bezierCurveTo(-11 * s, 0, -11 * s, -10 * s, -4.5 * s, -10 * s);
+      ctx.bezierCurveTo(-1.2 * s, -10 * s, 0, -7 * s, 0, -5.5 * s);
+      ctx.bezierCurveTo(0, -7 * s, 1.2 * s, -10 * s, 4.5 * s, -10 * s);
+      ctx.bezierCurveTo(11 * s, -10 * s, 11 * s, 0, 0, 7 * s);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.beginPath();
+      ctx.arc(-4.2 * s, -6 * s, 2 * s, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  function drawEnemyProjectiles() {
+    const u = viewport.unit;
+    enemyProjectiles.forEach((ep) => {
+      ctx.save();
+      ctx.translate(ep.x, ep.y);
+      ctx.rotate(ep.kind === 'rock' ? ep.rot : ep.angle);
+
+      if (ep.kind === 'plasma') {
+        ctx.fillStyle = 'rgba(85, 255, 95, 0.35)';
+        ctx.beginPath();
+        ctx.arc(0, 0, ep.radius * 1.45, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#7bff52';
+        ctx.strokeStyle = '#18630a';
+        ctx.lineWidth = 1.4 * u;
+        ctx.beginPath();
+        ctx.arc(0, 0, ep.radius * 0.95, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+      } else if (ep.kind === 'feather') {
+        ctx.fillStyle = '#fff5d6';
+        ctx.strokeStyle = '#73501c';
+        ctx.lineWidth = 1.3 * u;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 9.5 * u, 3.6 * u, 0, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+      } else if (ep.kind === 'rock') {
+        ctx.fillStyle = '#8b949c';
+        ctx.strokeStyle = '#383e45';
+        ctx.lineWidth = 1.5 * u;
+        ctx.beginPath();
+        ctx.roundRect(-6.5 * u, -5.5 * u, 13 * u, 11 * u, 3.5 * u);
+        ctx.fill();
+        ctx.stroke();
+      } else if (ep.kind === 'sonic') {
+        ctx.strokeStyle = '#a2ebff';
+        ctx.lineWidth = 3.6 * u;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(-2 * u, 0, 9.5 * u, -0.95, 0.95);
+        ctx.stroke();
+      } else if (ep.kind === 'claw') {
+        ctx.strokeStyle = '#ff9d3b';
+        ctx.lineWidth = 3.8 * u;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(-3 * u, -4 * u, 9 * u, -0.85, 0.85);
+        ctx.moveTo(-2 * u, 0);
+        ctx.lineTo(8 * u, 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+  }
+
+  // ---- DESENHO DETALHADO DOS 5 CHEFÕES FINAIS ----
+  function drawArenaBoss() {
+    if (!arenaBoss.active) return;
+    const u = viewport.unit;
+    const b = arenaBoss;
+
+    // Linha vermelha avisando a investida do chefão
+    if (b.state === 'telegraph') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 70, 55, 0.62)';
+      ctx.lineWidth = 3 * u;
+      ctx.setLineDash([8 * u, 6 * u]);
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x + Math.cos(b.chargeAngle) * 185 * u, b.y + Math.sin(b.chargeAngle) * 185 * u);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Sombra no chão (encolhe durante saltos altos)
+    const shScale = clamp(1 - b.z / (95 * u), 0.5, 1.0);
+    ctx.fillStyle = b.enraged ? 'rgba(95, 12, 8, 0.38)' : 'rgba(14, 28, 12, 0.34)';
+    ctx.beginPath();
+    ctx.ellipse(b.x, b.y + 18 * u, 26 * u * shScale, 10 * u * shScale, 0, 0, TAU);
+    ctx.fill();
+
+    if (b.enraged) {
+      ctx.strokeStyle = 'rgba(255, 92, 48, 0.72)';
+      ctx.lineWidth = 2.6 * u;
+      ctx.beginPath();
+      ctx.ellipse(b.x, b.y + 18 * u, 30 * u * shScale, 12 * u * shScale, 0, 0, TAU);
+      ctx.stroke();
+    }
+
+    ctx.save();
+    ctx.translate(b.x, b.y - b.z);
+    ctx.scale(b.facingX, 1);
+
+    const step = Math.sin(b.animPhase) * 6 * u;
+    const bob = Math.abs(Math.sin(b.animPhase)) * 3 * u;
+
+    if (b.type === 'avestruz') {
+      // 1) AVESTRUZ TURBO: corpo fofo preto/branco, pernas fortes e pescoço longo
+      ctx.strokeStyle = '#e89564';
+      ctx.lineWidth = 4.2 * u;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-4 * u, 4 * u);
+      ctx.lineTo(-7 * u - step, 20 * u);
+      ctx.moveTo(4 * u, 4 * u);
+      ctx.lineTo(6 * u + step, 20 * u);
+      ctx.stroke();
+
+      ctx.translate(0, -bob);
+      // Penas da cauda
+      ctx.fillStyle = '#f2f2f2';
+      ctx.strokeStyle = '#333';
+      ctx.lineWidth = 1.6 * u;
+      ctx.beginPath();
+      ctx.ellipse(-21 * u, -2 * u, 10 * u, 7 * u, -0.3, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      // Corpo emplumado preto
+      ctx.fillStyle = '#25272b';
+      ctx.beginPath();
+      ctx.ellipse(-2 * u, 0, 20 * u, 14 * u, -0.1, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#40454d';
+      ctx.beginPath();
+      ctx.ellipse(-3 * u, 1 * u, 12 * u, 7 * u, -0.1, 0, TAU);
+      ctx.fill();
+
+      // Pescoço longo rosado
+      ctx.strokeStyle = '#f2a888';
+      ctx.lineWidth = 7 * u;
+      ctx.beginPath();
+      ctx.moveTo(11 * u, -4 * u);
+      ctx.quadraticCurveTo(18 * u, -16 * u, 14 * u, -28 * u);
+      ctx.stroke();
+
+      // Cabeça, olhos bravos e bico laranja
+      ctx.fillStyle = '#f2a888';
+      ctx.strokeStyle = '#6e341c';
+      ctx.lineWidth = 1.6 * u;
+      ctx.beginPath();
+      ctx.arc(14 * u, -30 * u, 7.5 * u, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ff981f';
+      ctx.beginPath();
+      ctx.moveTo(20 * u, -32 * u);
+      ctx.lineTo(32 * u, -29 * u);
+      ctx.lineTo(20 * u, -26 * u);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffef4d';
+      ctx.beginPath();
+      ctx.arc(16.5 * u, -31.5 * u, 2.3 * u, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#111';
+      ctx.beginPath();
+      ctx.arc(17 * u, -31.5 * u, 1.1 * u, 0, TAU);
+      ctx.fill();
+    } else if (b.type === 'cabra') {
+      // 2) CABRA DA SERRA: chifres enormes curvados, cavanhaque e cascos
+      ctx.strokeStyle = '#5c4e41';
+      ctx.lineWidth = 4.5 * u;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-11 * u, 6 * u);
+      ctx.lineTo(-12 * u - step * 0.6, 19 * u);
+      ctx.moveTo(10 * u, 6 * u);
+      ctx.lineTo(11 * u + step * 0.6, 19 * u);
+      ctx.stroke();
+
+      ctx.translate(0, -bob);
+      // Corpo robusto cinza-marrom
+      ctx.fillStyle = '#857767';
+      ctx.strokeStyle = '#382f26';
+      ctx.lineWidth = 1.8 * u;
+      ctx.beginPath();
+      ctx.ellipse(-2 * u, 1 * u, 21 * u, 13 * u, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cabeça + cavanhaque
+      ctx.fillStyle = '#998977';
+      ctx.beginPath();
+      ctx.roundRect(10 * u, -15 * u, 16 * u, 14 * u, 5 * u);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#e8dfd1';
+      ctx.beginPath();
+      ctx.moveTo(20 * u, -2 * u);
+      ctx.lineTo(24 * u, 7 * u);
+      ctx.lineTo(16 * u, -1 * u);
+      ctx.closePath();
+      ctx.fill();
+
+      // Grandes chifres curvados
+      ctx.strokeStyle = '#473623';
+      ctx.lineWidth = 5.5 * u;
+      ctx.beginPath();
+      ctx.arc(11 * u, -15 * u, 10 * u, Math.PI * 0.9, Math.PI * 2.05);
+      ctx.stroke();
+      ctx.strokeStyle = '#c4a678';
+      ctx.lineWidth = 3.2 * u;
+      ctx.stroke();
+
+      // Olho feroz
+      ctx.fillStyle = '#ffe24d';
+      ctx.beginPath();
+      ctx.arc(20 * u, -10 * u, 2.4 * u, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#111';
+      ctx.fillRect(18.5 * u, -10.8 * u, 3 * u, 1.4 * u);
+    } else if (b.type === 'aguia') {
+      // 3) ÁGUIA IMPERIAL: asas largas batendo, cabeça branca e bico dourado
+      const wingFlap = Math.sin(perfTime * 11) * 14 * u;
+      ctx.fillStyle = '#6e4722';
+      ctx.strokeStyle = '#301c0b';
+      ctx.lineWidth = 1.8 * u;
+
+      // Asas abertas enormes
+      ctx.beginPath();
+      ctx.moveTo(-4 * u, -4 * u);
+      ctx.quadraticCurveTo(-24 * u, -24 * u + wingFlap, -36 * u, -4 * u + wingFlap);
+      ctx.quadraticCurveTo(-20 * u, 6 * u, -4 * u, 5 * u);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(2 * u, -4 * u);
+      ctx.quadraticCurveTo(22 * u, -24 * u - wingFlap * 0.6, 32 * u, -4 * u - wingFlap * 0.6);
+      ctx.quadraticCurveTo(18 * u, 6 * u, 2 * u, 5 * u);
+      ctx.fill();
+      ctx.stroke();
+
+      // Corpo e garras amarelas
+      ctx.fillStyle = '#87582c';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 14 * u, 10 * u, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cabeça branca real
+      ctx.fillStyle = '#fff9eb';
+      ctx.beginPath();
+      ctx.arc(12 * u, -8 * u, 8.5 * u, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      // Bico curvo dourado
+      ctx.fillStyle = '#ffbe24';
+      ctx.beginPath();
+      ctx.moveTo(19 * u, -11 * u);
+      ctx.quadraticCurveTo(29 * u, -9 * u, 26 * u, -2 * u);
+      ctx.lineTo(18 * u, -6 * u);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ff3838';
+      ctx.beginPath();
+      ctx.arc(15 * u, -9.5 * u, 2 * u, 0, TAU);
+      ctx.fill();
+    } else if (b.type === 'lobo') {
+      // 4) LOBO ALFA DA NOITE: pelagem cinza-noturna, juba prateada, olhos âmbar e presas
+      ctx.strokeStyle = '#404854';
+      ctx.lineWidth = 4.8 * u;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-12 * u, 6 * u);
+      ctx.lineTo(-14 * u - step, 20 * u);
+      ctx.moveTo(10 * u, 6 * u);
+      ctx.lineTo(12 * u + step, 20 * u);
+      ctx.stroke();
+
+      ctx.translate(0, -bob);
+      // Cauda espessa
+      ctx.fillStyle = '#535d6b';
+      ctx.strokeStyle = '#1e2229';
+      ctx.lineWidth = 1.8 * u;
+      ctx.beginPath();
+      ctx.ellipse(-23 * u, -2 * u, 11 * u, 5.5 * u, -0.35, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      // Corpo e juba prateada
+      ctx.fillStyle = '#5e6978';
+      ctx.beginPath();
+      ctx.ellipse(-2 * u, 1 * u, 21 * u, 13 * u, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#9aa5b5';
+      ctx.beginPath();
+      ctx.ellipse(9 * u, -2 * u, 10 * u, 12 * u, 0.2, 0, TAU);
+      ctx.fill();
+
+      // Cabeça, orelhas pontudas e focinho com presas
+      ctx.fillStyle = '#677382';
+      ctx.beginPath();
+      ctx.arc(14 * u, -9 * u, 10 * u, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(7 * u, -17 * u);
+      ctx.lineTo(10 * u, -27 * u);
+      ctx.lineTo(14 * u, -18 * u);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#758291';
+      ctx.beginPath();
+      ctx.roundRect(18 * u, -11 * u, 13 * u, 8 * u, 3 * u);
+      ctx.fill();
+      ctx.stroke();
+
+      // Presas brancas e olhos brilhantes
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(22 * u, -3 * u);
+      ctx.lineTo(24 * u, 1 * u);
+      ctx.lineTo(26 * u, -3 * u);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffba26';
+      ctx.beginPath();
+      ctx.arc(17 * u, -11.5 * u, 2.5 * u, 0, TAU);
+      ctx.fill();
+    } else {
+      // 5) TIGRE REAL SUPREMO: enorme tigre laranja com listras pretas, bigodes e garras
+      ctx.strokeStyle = '#d96e1c';
+      ctx.lineWidth = 5.4 * u;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-13 * u, 7 * u);
+      ctx.lineTo(-15 * u - step, 21 * u);
+      ctx.moveTo(11 * u, 7 * u);
+      ctx.lineTo(13 * u + step, 21 * u);
+      ctx.stroke();
+
+      ctx.translate(0, -bob);
+      // Cauda listrada ondulando
+      ctx.strokeStyle = '#f28224';
+      ctx.lineWidth = 5 * u;
+      ctx.beginPath();
+      ctx.moveTo(-18 * u, 0);
+      ctx.quadraticCurveTo(-31 * u, -10 * u + Math.sin(perfTime * 6) * 5 * u, -34 * u, -2 * u);
+      ctx.stroke();
+
+      // Corpo musculoso alaranjado
+      const tGrad = ctx.createRadialGradient(0, -2 * u, 4 * u, 0, 2 * u, 25 * u);
+      tGrad.addColorStop(0, '#ffa338');
+      tGrad.addColorStop(0.7, '#e66c15');
+      tGrad.addColorStop(1, '#a84408');
+      ctx.fillStyle = tGrad;
+      ctx.strokeStyle = '#471a03';
+      ctx.lineWidth = 2 * u;
+      ctx.beginPath();
+      ctx.ellipse(-2 * u, 1 * u, 23 * u, 14.5 * u, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      // Listras negras no dorso
+      ctx.fillStyle = '#24140a';
+      [-12, -5, 2, 8].forEach((sx) => {
+        ctx.beginPath();
+        ctx.ellipse(sx * u, -5 * u, 2.2 * u, 7.5 * u, 0.25, 0, TAU);
+        ctx.fill();
+      });
+
+      // Cabeça larga real com bochechas brancas e listras na testa
+      ctx.fillStyle = '#f58425';
+      ctx.beginPath();
+      ctx.arc(16 * u, -9 * u, 12.5 * u, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      // Orelhas redondas
+      ctx.fillStyle = '#24140a';
+      ctx.beginPath();
+      ctx.arc(9 * u, -20 * u, 4 * u, 0, TAU);
+      ctx.arc(21 * u, -20 * u, 4 * u, 0, TAU);
+      ctx.fill();
+
+      // Bochecha branca + focinho
+      ctx.fillStyle = '#fff5e6';
+      ctx.beginPath();
+      ctx.ellipse(21 * u, -5 * u, 7 * u, 5 * u, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#d94848';
+      ctx.beginPath();
+      ctx.arc(25 * u, -7.5 * u, 2.5 * u, 0, TAU);
+      ctx.fill();
+
+      // Olhos esmeralda ferozes
+      ctx.fillStyle = '#52ff88';
+      ctx.beginPath();
+      ctx.arc(18 * u, -12 * u, 2.8 * u, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#111';
+      ctx.fillRect(17.6 * u, -14 * u, 1.1 * u, 4 * u);
+    }
+
+    if (b.hitFlash > 0) {
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, -4 * u, b.radius, 0, TAU);
+      ctx.fill();
+    }
+
+    ctx.restore();
   }
 
   function drawUfosAndBeams() {
@@ -6790,7 +9723,27 @@
       return;
     }
 
-    if (weather.intensity < 0.35) {
+    const activeBiome = gameMode === 'arena' && arenaRun.active ? ARENA_STAGES[arenaRun.stageIndex].biome : null;
+
+    if (activeBiome === 'noite') {
+      // Ambiente noturno com vaga-lumes dourados piscando
+      ctx.save();
+      ctx.fillStyle = 'rgba(8, 18, 38, 0.24)';
+      ctx.fillRect(0, 0, viewport.width, viewport.height);
+      butterflies.forEach((bf, idx) => {
+        const glow = 0.45 + 0.55 * Math.sin(perfTime * 5 + idx * 2.1);
+        ctx.globalAlpha = glow;
+        ctx.fillStyle = 'rgba(180, 255, 110, 0.35)';
+        ctx.beginPath();
+        ctx.arc(bf.x, bf.y, 7.5 * u, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#e8ff8a';
+        ctx.beginPath();
+        ctx.arc(bf.x, bf.y, 2.3 * u, 0, TAU);
+        ctx.fill();
+      });
+      ctx.restore();
+    } else if (weather.intensity < 0.35 && activeBiome !== 'neve') {
       const bfAlpha = 1 - weather.intensity / 0.35;
       butterflies.forEach((bf) => {
         const flap = Math.abs(Math.sin(bf.phase)) * 4.2 * u + 1.2 * u;
@@ -6805,6 +9758,33 @@
         ctx.fill();
         ctx.restore();
       });
+    }
+
+    if (activeBiome === 'neve') {
+      // Flocos de neve suaves caindo no Pico Nevado
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      for (let i = 0; i < 36; i++) {
+        const sx = ((i * 97 + perfTime * (18 + (i % 4) * 7) + Math.sin(perfTime * 1.4 + i) * 16) % (viewport.width + 20)) - 10;
+        const sy = ((i * 73 + perfTime * (42 + (i % 5) * 9)) % (viewport.height + 20)) - 10;
+        ctx.beginPath();
+        ctx.arc(sx, sy, (1.6 + (i % 3) * 0.8) * u, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (activeBiome === 'alien') {
+      // Esporos brilhantes ciano/magenta da Selva Alienígena
+      ctx.save();
+      for (let i = 0; i < 20; i++) {
+        const sx = ((i * 113 + perfTime * 14 + Math.sin(perfTime + i) * 18) % (viewport.width + 20)) - 10;
+        const sy = ((i * 89 - perfTime * (20 + (i % 3) * 8)) % (viewport.height + 20) + viewport.height + 20) % (viewport.height + 20) - 10;
+        ctx.globalAlpha = 0.45 + 0.35 * Math.sin(perfTime * 3.5 + i);
+        ctx.fillStyle = i % 2 === 0 ? '#5cffea' : '#e678ff';
+        ctx.beginPath();
+        ctx.arc(sx, sy, (2.2 + (i % 2) * 1.1) * u, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
     }
 
     if (weather.intensity > 0.03) {
@@ -6908,11 +9888,11 @@
       ctx.translate(ft.x, ft.y);
       ctx.scale(popScale, popScale);
       ctx.globalAlpha = clamp(alpha, 0, 1);
-      ctx.font = `900 ${Math.round(18.5 * u)}px "Trebuchet MS", "Segoe UI", sans-serif`;
+      ctx.font = `900 ${Math.round(14.5 * u)}px "Trebuchet MS", "Segoe UI", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      ctx.lineWidth = 4.5 * u;
+      ctx.lineWidth = 3.4 * u;
       ctx.lineJoin = 'round';
       ctx.strokeStyle = ft.strokeColor || '#3d1e08';
       ctx.strokeText(ft.text, 0, 0);
@@ -6923,21 +9903,76 @@
     });
   }
 
+  function drawAimAssistReticle() {
+    if (getActiveWeapon() === 'melee') return;
+    const u = viewport.unit;
+    const w = getActiveWeapon();
+    const maxRange = w === 'arrow' ? 365 * u : w === 'gun' ? 305 * u : 285 * u;
+    const target = findAimAssistTarget(player.x, player.y - 2 * u, player.angle, maxRange, 0.62, true);
+    if (!target) return;
+
+    const pulse = 1 + Math.sin(perfTime * 11) * 0.08;
+    const r = (target.radius + 7 * u) * pulse;
+    ctx.save();
+    ctx.translate(target.x, target.y);
+    ctx.strokeStyle = 'rgba(255, 228, 92, 0.85)';
+    ctx.lineWidth = 1.9 * u;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, TAU);
+    ctx.stroke();
+
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * TAU;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * (r - 2.5 * u), Math.sin(a) * (r - 2.5 * u));
+      ctx.lineTo(Math.cos(a) * (r + 4.5 * u), Math.sin(a) * (r + 4.5 * u));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function renderFrame() {
     ctx.drawImage(groundCache, 0, 0, viewport.width, viewport.height);
     drawRiverDynamic();
     drawAmbientSceneryAndWeather('ground');
+    drawHeartPickups();
     drawAlienAndSlime();
 
-    // Ordenação por profundidade vertical (Y-sorting) entre o fazendeiro e todas as galinhas/galos
+    // Ordenação por profundidade vertical (Y-sorting) entre jogador, galinhas, porco, ETs e chefão no solo
     const drawList = [{ kind: 'player', y: player.y }];
     birds.forEach((b) => drawList.push({ kind: 'bird', y: b.y, bird: b }));
+    if (wildPig.active) {
+      drawList.push({ kind: 'pig', y: wildPig.y });
+    }
+    arenaAliens.forEach((et) => drawList.push({ kind: 'arenaAlien', y: et.y, et }));
+    if (arenaBoss.active && arenaBoss.z < 18 * viewport.unit) {
+      drawList.push({ kind: 'boss', y: arenaBoss.y });
+    }
     drawList.sort((a, b) => a.y - b.y);
 
     const u = viewport.unit;
     drawList.forEach((item) => {
       if (item.kind === 'player') {
         drawFarmer34();
+      } else if (item.kind === 'pig') {
+        drawPorcoSprite(wildPig.x, wildPig.y, wildPig.dir, wildPig.trotPhase, false);
+      } else if (item.kind === 'arenaAlien') {
+        const et = item.et;
+        drawAlienCharacter(et.x, et.y, et.facingX === 1 ? -1 : 1, {
+          variant: et.variant,
+          scale: et.variant === 'brute' ? 1.2 : 1.0,
+          hasPlasmaGun: true,
+          recoil: et.recoil,
+          walkPhase: et.walkPhase,
+          teleportTimer: et.teleportTimer,
+          hitFlash: et.hitFlash,
+          hp: et.hp,
+          hpMax: et.maxHp,
+          flyingOut: et.flyingOut,
+          rot: et.flyingOut ? et.flyRot : 0
+        });
+      } else if (item.kind === 'boss') {
+        drawArenaBoss();
       } else {
         const b = item.bird;
         if (!b.inWater) {
@@ -6961,11 +9996,25 @@
       }
     });
 
+    if (arenaBoss.active && arenaBoss.z >= 18 * u) {
+      drawArenaBoss();
+    }
+
+    drawAimAssistReticle();
     drawPlayerProjectiles();
+    drawEnemyProjectiles();
     drawTornadoes();
     drawUfosAndBeams();
     drawParticlesAndFloatingTexts();
     drawAmbientSceneryAndWeather('sky');
+
+    // Clarão vermelho sutil na borda quando o jogador perde 1 vida
+    if (player.damageFlash > 0) {
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 35, 35, ${player.damageFlash * 0.28})`;
+      ctx.fillRect(0, 0, viewport.width, viewport.height);
+      ctx.restore();
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -6988,9 +10037,11 @@
 
     updatePlayer(dt);
     updatePlayerProjectiles(dt);
+    updateWildPig(dt);
     updateRiverCreature(dt);
     updateBirds(dt);
     updateAlienAndSlime(dt);
+    updateArenaMode(dt);
     updateUfos(dt);
     updateWeather(dt);
     updateParticlesAndTexts(dt);
@@ -7021,9 +10072,103 @@
     return typed.slice(0, 14);
   }
 
-  function startGame() {
-    if (gameRunning) return;
+  function renderArenaSelectCards() {
+    if (!arenaCardsEl) return;
+    arenaCardsEl.innerHTML = '';
 
+    if (!isAdminMode && selectedArenaIndex + 1 > arenaUnlocked) {
+      selectedArenaIndex = Math.max(0, arenaUnlocked - 1);
+    }
+
+    ARENA_STAGES.forEach((stage, idx) => {
+      const unlocked = isAdminMode || idx + 1 <= arenaUnlocked;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `arena-card arena-theme-${stage.id}${idx === selectedArenaIndex ? ' is-selected' : ''}${unlocked ? '' : ' is-locked'}`;
+      btn.disabled = !unlocked;
+
+      const iconDiv = document.createElement('div');
+      iconDiv.className = 'arena-card-icon';
+      iconDiv.textContent = unlocked ? stage.icon : '\uD83D\uDD12';
+
+      const infoDiv = document.createElement('div');
+      infoDiv.className = 'arena-card-info';
+      const titleStrong = document.createElement('strong');
+      titleStrong.textContent = stage.title;
+      const subSmall = document.createElement('small');
+      subSmall.textContent = unlocked
+        ? `Meta: ${stage.targetGalos} galos \u2022 Chefão: ${stage.bossName}`
+        : `Vença a Arena ${idx} para liberar`;
+      infoDiv.appendChild(titleStrong);
+      infoDiv.appendChild(subSmall);
+
+      const starsDiv = document.createElement('div');
+      starsDiv.className = 'arena-card-stars';
+      const earned = arenaStars[idx] || 0;
+      let starHtml = '';
+      for (let s = 1; s <= 3; s++) {
+        starHtml += `<span class="${s <= earned ? '' : 'is-off'}">\u2605</span>`;
+      }
+      starsDiv.innerHTML = starHtml;
+
+      btn.appendChild(iconDiv);
+      btn.appendChild(infoDiv);
+      btn.appendChild(starsDiv);
+
+      if (unlocked) {
+        btn.addEventListener('click', () => {
+          SoundFX.unlock();
+          SoundFX.playWoodClick();
+          selectedArenaIndex = idx;
+          renderArenaSelectCards();
+        });
+      }
+
+      arenaCardsEl.appendChild(btn);
+    });
+  }
+
+  function selectArenaWeapon(weaponId, playSound = true) {
+    if (!WEAPONS[weaponId]) return;
+    selectedArenaWeapon = weaponId;
+    const btns = [
+      { id: 'gun', el: weaponGunBtn },
+      { id: 'hatchet', el: weaponHatchetBtn },
+      { id: 'arrow', el: weaponArrowBtn }
+    ];
+    btns.forEach((b) => {
+      if (!b.el) return;
+      const active = b.id === weaponId;
+      b.el.classList.toggle('is-selected', active);
+      b.el.setAttribute('aria-checked', active ? 'true' : 'false');
+    });
+    saveArenaProgress();
+    if (playSound) {
+      SoundFX.unlock();
+      SoundFX.playWoodClick();
+    }
+  }
+
+  function syncArenaWeaponGroup() {
+    const needsWeaponPick = isAdminMode || selectedCharId === 'miguel' || selectedCharId === 'jose';
+    if (weaponPickLabel) {
+      weaponPickLabel.textContent = needsWeaponPick
+        ? `ESCOLHA A ARMA PARA ${CHARACTERS[selectedCharId].name.toUpperCase()}:`
+        : 'ARMA DO PERSONAGEM NA ARENA:';
+    }
+    if (weaponCardsEl) weaponCardsEl.classList.toggle('hidden', !needsWeaponPick);
+    if (weaponLockedNote) {
+      weaponLockedNote.classList.toggle('hidden', needsWeaponPick);
+      if (!needsWeaponPick) {
+        weaponLockedNote.textContent = selectedCharId === 'rango'
+          ? 'Rango já entra armado com sua Metralhadora do Exército!'
+          : 'Rancho já entra armado com seus Machadinhos de Cozinheiro!';
+      }
+    }
+    selectArenaWeapon(selectedArenaWeapon, false);
+  }
+
+  function openArenaSelectModal() {
     const validName = validatePlayerName();
     if (!validName) return;
 
@@ -7036,18 +10181,16 @@
     SoundFX.unlock();
     SoundFX.playWoodClick();
 
-    recordPlayerScoreInRank(currentPlayerName, selectedCharId, 0);
+    renderArenaSelectCards();
+    syncArenaWeaponGroup();
+    if (arenaSelectModal) arenaSelectModal.classList.remove('hidden');
+  }
 
-    startScreen.classList.add('hidden');
-    gameScreen.classList.remove('hidden');
-    activeFarmerDisplay.textContent = CHARACTERS[selectedCharId].name;
+  function closeArenaSelectModal() {
+    if (arenaSelectModal) arenaSelectModal.classList.add('hidden');
+  }
 
-    score = 0;
-    updateScoreUI(false, false);
-
-    arenaInitialized = false;
-    resizeAndReposition();
-
+  function resetMatchEntities() {
     player.x = arena.minX + arena.width * 0.5;
     player.y = arena.minY + (arena.landMaxY - arena.minY) * 0.52;
     player.vx = 0;
@@ -7073,32 +10216,135 @@
     player.gunBurstTimer = 0;
     player.weaponRecoil = 0;
     player.specialVolleyTimer = 0;
+    player.hp = 5;
+    player.maxHp = 5;
+    player.invulnTimer = 1.0;
+    player.invincibleFxCooldown = 0;
+    player.damageFlash = 0;
     syncSpecialButtonUI();
 
     particles.length = 0;
     floatingTexts.length = 0;
     playerProjectiles.length = 0;
+    enemyProjectiles.length = 0;
+    arenaAliens.length = 0;
+    heartPickups.length = 0;
     slimeBalls.length = 0;
     slimeBullets.length = 0;
     slimePuddles.length = 0;
     ufos.length = 0;
     birds.length = 0;
-    birdDirector.minTargetBirds = 1;
-    birdDirector.multiBirdUnlocked = false;
     birdDirector.timeSinceLastCatch = 0;
     birdDirector.recentCatchTimes.length = 0;
-    riverCreature.active = false;
-    riverCreature.spawnCooldown = 7.5;
+    riverCreatures.length = 0;
+    riverDirector.spawnCooldown = 2.8;
+    spawnRiverAnimal(true);
+    wildPig.spawnCooldown = 4.0;
+    spawnPigInsideMap(false);
     alien.active = false;
     alien.respawnCooldown = 3.0;
     alienAmbush.active = false;
     alienAmbush.bannerTimer = 0;
     alienAmbush.squad.length = 0;
+    arenaBoss.active = false;
     radioAlertBanner.classList.add('hidden');
+    if (arenaBannerEl) arenaBannerEl.classList.add('hidden');
+    if (arenaOverlay) arenaOverlay.classList.add('hidden');
+    if (bossBarEl) bossBarEl.classList.add('hidden');
+  }
 
+  function startGame() {
+    if (gameRunning) return;
+
+    const validName = validatePlayerName();
+    if (!validName) return;
+
+    currentPlayerName = validName;
+    try {
+      localStorage.setItem(STORAGE_KEY_NAME, currentPlayerName);
+    } catch (_) {}
+
+    playerNameInput.blur();
+    SoundFX.unlock();
+    SoundFX.playWoodClick();
+
+    gameMode = 'free';
+    arenaRun.active = false;
+    recordPlayerScoreInRank(currentPlayerName, selectedCharId, 0);
+
+    startScreen.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+    activeFarmerDisplay.textContent = CHARACTERS[selectedCharId].name;
+    syncActionLabel();
+    if (arenaHud) arenaHud.classList.add('hidden');
+    if (highScoreDisplay) highScoreDisplay.classList.remove('hidden');
+    syncAdminButtonsUI();
+
+    score = 0;
+    updateScoreUI(false, false);
+
+    arenaInitialized = false;
+    resizeAndReposition();
+    resetMatchEntities();
+
+    birdDirector.minTargetBirds = 2;
+    birdDirector.multiBirdUnlocked = false;
     resetWeather();
     initButterflies();
     spawnInitialBird();
+
+    gameRunning = true;
+    lastFrameTime = 0;
+    requestAnimationFrame(gameLoop);
+  }
+
+  function startArenaStage(stageIndex) {
+    const idx = clamp(stageIndex, 0, ARENA_STAGES.length - 1);
+    const stage = ARENA_STAGES[idx];
+
+    closeArenaSelectModal();
+    SoundFX.unlock();
+    SoundFX.playWoodClick();
+
+    gameMode = 'arena';
+    arenaRun.active = true;
+    arenaRun.stageIndex = idx;
+    arenaRun.caught = 0;
+    arenaRun.target = stage.targetGalos;
+    arenaRun.phase = 'collect';
+    arenaRun.phaseTimer = 0;
+    arenaRun.alienSpawnTimer = 1.6;
+    arenaRun.heartSpawnTimer = 4.8;
+    arenaRun.outcome = null;
+
+    startScreen.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+    activeFarmerDisplay.textContent = CHARACTERS[selectedCharId].name;
+    syncActionLabel();
+    if (highScoreDisplay) highScoreDisplay.classList.add('hidden');
+    if (arenaHud) arenaHud.classList.remove('hidden');
+    if (arenaNameTag) arenaNameTag.textContent = stage.shortName;
+    syncAdminButtonsUI();
+
+    arenaInitialized = false;
+    resizeAndReposition();
+    resetMatchEntities();
+    renderLivesHUD();
+    updateScoreUI(false, false);
+
+    birdDirector.minTargetBirds = idx >= 3 ? 4 : 3;
+    birdDirector.multiBirdUnlocked = true;
+    resetWeather();
+    initButterflies();
+
+    // Começa a arena já com múltiplos galos correndo no cenário
+    const u = viewport.unit;
+    for (let bi = 0; bi < birdDirector.minTargetBirds; bi++) {
+      const spot = findSafeFarmSpot(115 * u);
+      birds.push(createBird(spot.x, spot.y));
+    }
+
+    showArenaBanner(stage.title, `Meta: ${stage.targetGalos} galos \u2022 Chefão: ${stage.bossName}`, false, 1.8);
 
     gameRunning = true;
     lastFrameTime = 0;
@@ -7116,7 +10362,14 @@
     updateScoreUI(false, false);
 
     gameRunning = false;
+    arenaRun.active = false;
+    gameMode = 'free';
+    syncActionLabel();
     playerProjectiles.length = 0;
+    enemyProjectiles.length = 0;
+    arenaAliens.length = 0;
+    heartPickups.length = 0;
+    arenaBoss.active = false;
     player.gunBurstLeft = 0;
     resetJoystick();
     input.catchPointers.clear();
@@ -7125,6 +10378,11 @@
     specialBtn.classList.remove('is-pressed', 'is-active-special', 'is-recharging');
     elNinoBanner.classList.add('hidden');
     radioAlertBanner.classList.add('hidden');
+    if (arenaBannerEl) arenaBannerEl.classList.add('hidden');
+    if (arenaOverlay) arenaOverlay.classList.add('hidden');
+    if (bossBarEl) bossBarEl.classList.add('hidden');
+    if (arenaHud) arenaHud.classList.add('hidden');
+    if (highScoreDisplay) highScoreDisplay.classList.remove('hidden');
     if ('speechSynthesis' in window) {
       try { window.speechSynthesis.cancel(); } catch (_) {}
     }
@@ -7160,6 +10418,34 @@
   }, { passive: true });
   startBtn.addEventListener('click', startGame);
 
+  // Eventos do Modo Arena (seleção de fase, escolha de arma e tela de resultado)
+  if (arenaModeBtn) arenaModeBtn.addEventListener('click', openArenaSelectModal);
+  if (arenaBackBtn) arenaBackBtn.addEventListener('click', closeArenaSelectModal);
+  if (arenaStartBtn) arenaStartBtn.addEventListener('click', () => startArenaStage(selectedArenaIndex));
+  if (arenaSelectModal) {
+    arenaSelectModal.addEventListener('click', (e) => {
+      if (e.target === arenaSelectModal) closeArenaSelectModal();
+    });
+  }
+  if (weaponGunBtn) weaponGunBtn.addEventListener('click', () => selectArenaWeapon('gun', true));
+  if (weaponHatchetBtn) weaponHatchetBtn.addEventListener('click', () => selectArenaWeapon('hatchet', true));
+  if (weaponArrowBtn) weaponArrowBtn.addEventListener('click', () => selectArenaWeapon('arrow', true));
+
+  if (arenaOverlayPrimary) {
+    arenaOverlayPrimary.addEventListener('click', () => {
+      if (arenaRun.outcome === 'victory' && arenaRun.stageIndex + 1 < ARENA_STAGES.length) {
+        startArenaStage(arenaRun.stageIndex + 1);
+      } else {
+        startArenaStage(arenaRun.stageIndex);
+      }
+    });
+  }
+  if (arenaOverlaySecondary) {
+    arenaOverlaySecondary.addEventListener('click', () => {
+      returnToMenu();
+    });
+  }
+
   backMenuBtn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -7181,9 +10467,28 @@
     }
   });
 
-  // Eventos do Painel Admin (login, formulário mobile e fechamento do modal)
+  // Eventos do Painel Admin (login, modo invencível, saída e fechamento do modal)
   adminBtn.addEventListener('click', openAdminModal);
   adminCancelBtn.addEventListener('click', closeAdminModal);
+  if (adminInvincibleBtn) {
+    adminInvincibleBtn.addEventListener('click', () => {
+      SoundFX.unlock();
+      SoundFX.playWoodClick();
+      setAdminInvincible(!isAdminInvincible);
+    });
+  }
+  if (adminLogoutBtn) {
+    adminLogoutBtn.addEventListener('click', () => {
+      SoundFX.unlock();
+      SoundFX.playWoodClick();
+      setAdminInvincible(false);
+      setAdminMode(false);
+      closeAdminModal();
+    });
+  }
+  if (adminClosePanelBtn) {
+    adminClosePanelBtn.addEventListener('click', closeAdminModal);
+  }
   adminLoginForm.addEventListener('submit', (e) => {
     e.preventDefault();
     submitAdminLogin();

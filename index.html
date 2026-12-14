@@ -13,7 +13,7 @@
   <meta http-equiv="Expires" content="0">
   <title>Pegue o Galo</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%234c8c2b' stroke='%236e421f' stroke-width='4'/%3E%3Cpath d='M22 20c2-8 10-8 12-2 5-4 10 1 7 7 4 4 2 13-7 15-10 2-17-4-16-12 0-4 2-6 4-8z' fill='%23fff6e5'/%3E%3Cpath d='M25 14c0-5 5-6 7-2 2-4 7-2 6 3 4-1 5 4 1 6-5 1-11-1-14-7z' fill='%23e02424'/%3E%3Cpolygon points='41,26 51,30 41,34' fill='%23f7be28'/%3E%3Ccircle cx='36' cy='27' r='2.5' fill='%2322150c'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=3.2">
+  <link rel="stylesheet" href="style.css?v=4.3">
 </head>
 <body>
   <!-- TELA 1: MENU PRINCIPAL -->
@@ -51,7 +51,7 @@
         </div>
 
         <div class="sign-titles">
-          <p class="sign-eyebrow">DESAFIO NA ROÇA &bull; v3.2</p>
+          <p class="sign-eyebrow">DESAFIO NA ROÇA &bull; v4.3</p>
           <h1 class="game-title">Pegue o Galo</h1>
         </div>
       </div>
@@ -225,7 +225,17 @@
             </div>
           </div>
 
-          <button id="startBtn" type="button">COMEÇAR</button>
+          <!-- Escolha do modo de jogo -->
+          <div class="mode-buttons">
+            <button id="startBtn" class="mode-btn mode-free" type="button">
+              <span class="mode-title">&#128019; MODO LIVRE</span>
+              <span class="mode-sub">Pegue o máximo de galos</span>
+            </button>
+            <button id="arenaModeBtn" class="mode-btn mode-arena" type="button">
+              <span class="mode-title">&#9876;&#65039; MODO ARENA</span>
+              <span class="mode-sub">5 fases &bull; chefões &bull; vida</span>
+            </button>
+          </div>
 
           <div class="controls-mini-hint">
             <span><strong>Mover:</strong> Joystick / WASD</span>
@@ -250,7 +260,7 @@
             <!-- Preenchido dinamicamente pelo script.js -->
           </ol>
 
-          <p class="hazard-tip">Pegue o Jacaré (imune à gosma) ou a Capivara (veloz) no rio! Cuidado com o ET e os furacões do El Niño!</p>
+          <p class="hazard-tip">Monte no Jacaré (imune), na Capivara (veloz) ou no Porco (escudo que joga ETs pra fora)! Cuidado com o ET e o El Niño!</p>
         </div>
       </div>
     </div>
@@ -289,6 +299,85 @@
           <button id="adminLoginSubmit" class="admin-btn-primary" type="submit">Entrar</button>
         </div>
       </form>
+
+      <div id="adminControlsPanel" class="admin-modal-card hidden">
+        <h3>&#128081; Painel Admin Ativo</h3>
+        <div class="admin-unlock-banner">&#9989; Tudo Liberado! Todas as 5 Arenas, Chefões, Armas e gerenciamento do Rank estão desbloqueados.</div>
+
+        <button id="adminInvincibleBtn" class="admin-invincible-toggle" type="button" aria-pressed="false">
+          <div class="admin-invincible-meta">
+            <strong>&#128737;&#65039; Modo Invencível</strong>
+            <small>Não sofre danos, não perde vidas e ignora gosma/paralisia</small>
+          </div>
+          <span id="adminInvincibleState" class="admin-invincible-pill">DESATIVADO</span>
+        </button>
+
+        <div class="admin-modal-actions">
+          <button id="adminLogoutBtn" class="admin-btn-secondary" type="button">Sair do Admin</button>
+          <button id="adminClosePanelBtn" class="admin-btn-primary" type="button">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modo Arena: escolha da fase e da arma -->
+    <div id="arenaSelectModal" class="arena-select-modal hidden" role="dialog" aria-modal="true" aria-labelledby="arenaSelectTitle">
+      <div class="arena-select-card">
+        <h3 id="arenaSelectTitle">&#9876;&#65039; Modo Arena</h3>
+        <p class="arena-select-sub">Os ETs roubaram os galos! Recupere a meta de cada arena e derrote o chefão para liberar a próxima fase.</p>
+
+        <span class="panel-label">ESCOLHA A ARENA:</span>
+        <div id="arenaCards" class="arena-cards">
+          <!-- Preenchido dinamicamente pelo script.js -->
+        </div>
+
+        <div class="weapon-pick-group">
+          <span id="weaponPickLabel" class="panel-label">ESCOLHA SUA ARMA:</span>
+          <div id="weaponCards" class="weapon-cards" role="radiogroup" aria-label="Escolha a arma">
+            <button id="weaponGunBtn" class="weapon-card is-selected" type="button" data-weapon="gun" role="radio" aria-checked="true">
+              <svg viewBox="0 0 64 40" width="54" height="34" aria-hidden="true">
+                <rect x="0" y="15" width="10" height="9" rx="2" fill="#2d3136" stroke="#14171a" stroke-width="1.5"/>
+                <rect x="6" y="13" width="34" height="11" rx="3" fill="#474f57" stroke="#14171a" stroke-width="2"/>
+                <rect x="38" y="16" width="20" height="5" rx="1.5" fill="#25292e" stroke="#14171a" stroke-width="1.5"/>
+                <path d="M20 24 L26 24 L24 36 L18 36 Z" fill="#23272b" stroke="#14171a" stroke-width="1.5"/>
+                <rect x="15" y="10" width="8" height="3" fill="#e6c24c"/>
+                <circle cx="61" cy="18.5" r="3" fill="#ffd24c"/>
+              </svg>
+              <strong>Metralhadora</strong>
+              <small>Rajada de 3 tiros</small>
+            </button>
+            <button id="weaponHatchetBtn" class="weapon-card" type="button" data-weapon="hatchet" role="radio" aria-checked="false">
+              <svg viewBox="0 0 64 40" width="54" height="34" aria-hidden="true">
+                <line x1="14" y1="37" x2="38" y2="7" stroke="#8f5320" stroke-width="4.5" stroke-linecap="round"/>
+                <path d="M32 5 L47 2 L46 17 L36 13 Z" fill="#d9e2ea" stroke="#45525e" stroke-width="1.8" stroke-linejoin="round"/>
+                <line x1="50" y1="37" x2="26" y2="7" stroke="#7a4418" stroke-width="4.5" stroke-linecap="round"/>
+                <path d="M32 5 L17 2 L18 17 L28 13 Z" fill="#c9d4de" stroke="#45525e" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M46 4 L45 15 M18 4 L19 15" stroke="#ffffff" stroke-width="1.3"/>
+              </svg>
+              <strong>Machados</strong>
+              <small>Dano alto, giratório</small>
+            </button>
+            <button id="weaponArrowBtn" class="weapon-card" type="button" data-weapon="arrow" role="radio" aria-checked="false">
+              <svg viewBox="0 0 64 40" width="54" height="34" aria-hidden="true">
+                <path d="M18 3 Q40 20 18 37" fill="none" stroke="#6b3b14" stroke-width="4" stroke-linecap="round"/>
+                <path d="M18 3 Q40 20 18 37" fill="none" stroke="#b8783a" stroke-width="1.6" stroke-linecap="round"/>
+                <line x1="18" y1="3" x2="10" y2="20" stroke="#f5f0e1" stroke-width="1.2"/>
+                <line x1="10" y1="20" x2="18" y2="37" stroke="#f5f0e1" stroke-width="1.2"/>
+                <line x1="10" y1="20" x2="56" y2="20" stroke="#b07a3e" stroke-width="2.4"/>
+                <path d="M55 16 L63 20 L55 24 Z" fill="#d9e3ec" stroke="#3c4852" stroke-width="1.2"/>
+                <path d="M12 20 L5 15 L9 20 L5 25 Z" fill="#e2453a"/>
+              </svg>
+              <strong>Flechas</strong>
+              <small>Longo alcance, atravessa</small>
+            </button>
+          </div>
+          <p id="weaponLockedNote" class="weapon-locked-note hidden"></p>
+        </div>
+
+        <div class="admin-modal-actions">
+          <button id="arenaBackBtn" class="admin-btn-secondary" type="button">Voltar</button>
+          <button id="arenaStartBtn" class="admin-btn-primary" type="button">ENTRAR NA ARENA</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -319,6 +408,12 @@
             <span id="recordHolderNameEl" class="rec-holder-badge">---</span>
             <span id="recordCountEl" class="rec-galos-badge">0 galos</span>
           </div>
+          <!-- HUD do Modo Arena: número da fase e corações de vida -->
+          <div id="arenaHud" class="hud-arena hidden">
+            <span id="arenaNameTag" class="arena-name-tag">Arena 1/5</span>
+            <span id="livesDisplay" class="lives-display" aria-label="Vida do personagem"></span>
+          </div>
+          <span id="invincibleHudBadge" class="invincible-hud-badge hidden">&#128737;&#65039; INVENCÍVEL</span>
         </div>
         <button id="muteBtn" type="button" aria-label="Desativar som" aria-pressed="false" title="Ligar/Desligar Som">
           <svg id="iconSoundOn" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
@@ -334,16 +429,42 @@
       </div>
     </header>
 
-    <!-- Aviso climático animado do El Niño (chuva, ventania e furacões) -->
+    <!-- Aviso climático animado do El Niño (apenas "LÁ VEM O EL NIÑO!") -->
     <div id="elNinoBanner" class="elnino-banner hidden" aria-live="polite">
       <span class="elnino-cloud" aria-hidden="true">&#127786;&#65039;</span>
-      <span>LÁ VEM O EL NIÑO! VENTANIA E FURACÃO!</span>
+      <span>LÁ VEM O EL NIÑO!</span>
     </div>
 
     <!-- Alerta de rádio da emboscada dos ETs -->
     <div id="radioAlertBanner" class="radio-alert-banner hidden" aria-live="assertive">
       <span class="radio-icon" aria-hidden="true">&#128251;</span>
       <span>"ETS ATACAR!"</span>
+    </div>
+
+    <!-- Barra de vida do Chefão da arena -->
+    <div id="bossBar" class="boss-bar hidden" aria-live="polite">
+      <span id="bossNameEl" class="boss-name">CHEFÃO</span>
+      <div class="boss-track"><div id="bossFillEl" class="boss-fill"></div></div>
+    </div>
+
+    <!-- Aviso de início de arena / chegada do chefão -->
+    <div id="arenaBanner" class="arena-banner hidden" aria-live="assertive">
+      <strong id="arenaBannerTitle">ARENA 1</strong>
+      <span id="arenaBannerSub">Recupere os galos!</span>
+    </div>
+
+    <!-- Tela de resultado da arena (vitória, derrota ou campeão) -->
+    <div id="arenaOverlay" class="arena-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="arenaOverlayTitle">
+      <div id="arenaOverlayCard" class="arena-overlay-card">
+        <div id="arenaOverlayIcon" class="arena-overlay-icon">&#127942;</div>
+        <h3 id="arenaOverlayTitle">ARENA CONCLUÍDA!</h3>
+        <p id="arenaOverlayText"></p>
+        <div id="arenaOverlayStars" class="arena-stars"></div>
+        <div class="admin-modal-actions">
+          <button id="arenaOverlaySecondary" class="admin-btn-secondary" type="button">MENU</button>
+          <button id="arenaOverlayPrimary" class="admin-btn-primary" type="button">PRÓXIMA</button>
+        </div>
+      </div>
     </div>
 
     <!-- Controles touch flutuantes na parte inferior -->
@@ -371,6 +492,6 @@
     </div>
   </section>
 
-  <script src="script.js?v=3.2"></script>
+  <script src="script.js?v=4.3"></script>
 </body>
 </html>
