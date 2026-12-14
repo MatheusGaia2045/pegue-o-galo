@@ -7147,10 +7147,10 @@
     }
   });
 
-  charMiguelBtn.addEventListener('click', () => selectCharacter('miguel', true));
-  charJoseBtn.addEventListener('click', () => selectCharacter('jose', true));
-  charRangoBtn.addEventListener('click', () => selectCharacter('rango', true));
-  charRanchoBtn.addEventListener('click', () => selectCharacter('rancho', true));
+  if (charMiguelBtn) charMiguelBtn.addEventListener('click', () => selectCharacter('miguel', true));
+  if (charJoseBtn) charJoseBtn.addEventListener('click', () => selectCharacter('jose', true));
+  if (charRangoBtn) charRangoBtn.addEventListener('click', () => selectCharacter('rango', true));
+  if (charRanchoBtn) charRanchoBtn.addEventListener('click', () => selectCharacter('rancho', true));
 
   startBtn.addEventListener('pointerdown', () => {
     SoundFX.unlock();
